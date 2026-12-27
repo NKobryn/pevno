@@ -1,0 +1,10 @@
+dist
+.next
+coverage
+apps/api/src/generated
+apps/api/prisma/migrations
+apps/web/AGENTS.md
+apps/web/next-env.d.ts
+apps/web/playwright-report
+apps/web/test-results
+package-lock.json
