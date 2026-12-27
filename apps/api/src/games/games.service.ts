@@ -1,6 +1,8 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import {
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -17,6 +19,21 @@ const playersKey = (code: string) => `game:${code}:players`;
 const namesKey = (code: string) => `game:${code}:names`;
 export const answersKey = (code: string) => `game:${code}:answers`;
 
+/**
+ * Redis runs a script as one step. Otherwise two equal names could both get
+ * in, and those who are turned away would hold the last seats for a moment.
+ */
+const JOIN = `
+local phase = redis.call('HGET', KEYS[1], 'phase')
+if not phase or phase == 'finished' then return 'no-game' end
+if redis.call('HEXISTS', KEYS[2], ARGV[1]) == 1 then return 'name-taken' end
+if redis.call('HLEN', KEYS[2]) >= tonumber(ARGV[4]) then return 'full' end
+redis.call('HSET', KEYS[2], ARGV[1], ARGV[2])
+redis.call('HSET', KEYS[3], ARGV[2], ARGV[3])
+redis.call('EXPIRE', KEYS[2], ARGV[5])
+redis.call('EXPIRE', KEYS[3], ARGV[5])
+return ''`;
+
 interface StoredPlayer {
   name: string;
   secret: string;
@@ -26,6 +43,12 @@ export interface Player {
   id: string;
   name: string;
 }
+
+/** The last game of this host, to find the way back after a closed tab. */
+const lastGameKey = (ownerId: string) => `host:${ownerId}:game`;
+const startsKey = (ownerId: string) => `host:${ownerId}:starts`;
+/** More than enough for a day of lessons, too few to fill the memory. */
+const STARTS_PER_HOUR = 30;
 
 const newSecret = () => randomBytes(24).toString('base64url');
 
@@ -68,6 +91,7 @@ export class GamesService {
     if (questions.length === 0) {
       throw new ConflictException('No question is ready to be played');
     }
+    await this.countStart(ownerId);
 
     for (let attempt = 0; attempt < 10; attempt++) {
       const code = String(randomInt(100_000, 1_000_000));
@@ -79,14 +103,20 @@ export class GamesService {
         .expire(key, LIFETIME_S, 'NX')
         .execTyped();
       if (!isFree) continue;
-      await this.redis.client.hSet(key, {
-        title: quiz.title,
-        hostKey: newSecret(),
-        questions: JSON.stringify(questions),
-        phase: 'lobby',
-        index: 0,
-        endsAt: 0,
-      });
+      await this.redis.client
+        .multi()
+        // The code may have been used: its old players must not come back.
+        .del([playersKey(code), namesKey(code), answersKey(code)])
+        .hSet(key, {
+          title: quiz.title,
+          hostKey: newSecret(),
+          questions: JSON.stringify(questions),
+          phase: 'lobby',
+          index: 0,
+          endsAt: 0,
+        })
+        .set(lastGameKey(ownerId), code, { EX: LIFETIME_S })
+        .exec();
       return { code };
     }
     throw new ConflictException('No free code, try again');
@@ -97,6 +127,18 @@ export class GamesService {
     const title = await this.redis.client.hGet(gameKey(code), 'title');
     if (title === null) throw new NotFoundException();
     return { title };
+  }
+
+  /** The game this host has started and not finished, if there is one. */
+  async getRunning(
+    ownerId: string,
+  ): Promise<{ code: string; title: string } | null> {
+    const code = await this.redis.client.get(lastGameKey(ownerId));
+    if (!code) return null;
+    const game = await this.redis.client.hGetAll(gameKey(code));
+    return game.ownerId === ownerId && game.phase !== 'finished'
+      ? { code, title: game.title }
+      : null;
   }
 
   async getForHost(ownerId: string, code: string) {
@@ -123,28 +165,19 @@ export class GamesService {
     const name = cleanName(rawName);
     if (!name) return { ok: false, error: 'bad-name' };
     const { client } = this.redis;
-    if (!(await client.exists(gameKey(code)))) {
-      return { ok: false, error: 'no-game' };
-    }
-
     const id = randomBytes(9).toString('base64url');
-    const nameKey = name.toLowerCase();
-    // One step in Redis: of two equal names at once only the first gets in.
-    if (!(await client.hSetNX(namesKey(code), nameKey, id))) {
-      return { ok: false, error: 'name-taken' };
-    }
-    if ((await client.hLen(namesKey(code))) > LIMITS.players) {
-      await client.hDel(namesKey(code), nameKey);
-      return { ok: false, error: 'full' };
-    }
     const secret = newSecret();
-    const player: StoredPlayer = { name, secret };
-    await client
-      .multi()
-      .hSet(playersKey(code), id, JSON.stringify(player))
-      .expire(playersKey(code), LIFETIME_S)
-      .expire(namesKey(code), LIFETIME_S)
-      .exec();
+    const failure = await client.eval(JOIN, {
+      keys: [gameKey(code), namesKey(code), playersKey(code)],
+      arguments: [
+        name.toLowerCase(),
+        id,
+        JSON.stringify({ name, secret } satisfies StoredPlayer),
+        String(LIMITS.players),
+        String(LIFETIME_S),
+      ],
+    });
+    if (failure) return { ok: false, error: failure as JoinFailure };
     return { ok: true, player: { id, name }, key: `${id}.${secret}` };
   }
 
@@ -188,6 +221,18 @@ export class GamesService {
       namesKey(code),
       answersKey(code),
     ]);
+  }
+
+  private async countStart(ownerId: string): Promise<void> {
+    const key = startsKey(ownerId);
+    const [starts] = await this.redis.client
+      .multi()
+      .incr(key)
+      .expire(key, 3_600, 'NX')
+      .execTyped();
+    if (starts > STARTS_PER_HOUR) {
+      throw new HttpException('Too many games', HttpStatus.TOO_MANY_REQUESTS);
+    }
   }
 
   private async findPlayer(

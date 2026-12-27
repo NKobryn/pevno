@@ -6,10 +6,11 @@ import { GamesGateway } from './games.gateway.js';
 import { GamesService } from './games.service.js';
 import { PlayGateway } from './play.gateway.js';
 import { PlayService } from './play.service.js';
+import { Presence } from './presence.js';
 
 @Module({
   imports: [AuthModule, QuizzesModule],
   controllers: [GamesController],
-  providers: [GamesService, GamesGateway, PlayService, PlayGateway],
+  providers: [GamesService, GamesGateway, PlayService, PlayGateway, Presence],
 })
 export class GamesModule {}

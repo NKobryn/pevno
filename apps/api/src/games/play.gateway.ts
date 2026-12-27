@@ -7,6 +7,7 @@ import {
 } from '@nestjs/websockets';
 import { z } from 'zod';
 import { PlayService } from './play.service.js';
+import { Presence } from './presence.js';
 import {
   type GameServer,
   type GameSocket,
@@ -40,7 +41,10 @@ export class PlayGateway implements OnModuleDestroy {
   @WebSocketServer()
   private readonly server!: GameServer;
 
-  constructor(private readonly play: PlayService) {}
+  constructor(
+    private readonly play: PlayService,
+    private readonly presence: Presence,
+  ) {}
 
   onModuleDestroy() {
     this.timers.forEach((timer) => clearTimeout(timer));
@@ -74,29 +78,33 @@ export class PlayGateway implements OnModuleDestroy {
     }
     const { code, playerId } = seat;
     const result = await this.play.answer(code, playerId, data.index, data);
-    if (result.ok) await this.afterAnswer(code);
+    if (result.ok) await this.checkWaiting(code);
     return result;
   }
 
   /** What the host has to see right now. */
   async hostState(code: string) {
-    const snapshot = await this.play.getSnapshot(code);
-    if (!snapshot) return null;
-    // After a restart of the server nobody else would end the question.
-    if (snapshot.turn.phase === 'question' && !this.timers.has(code)) {
-      this.startTimer(code, snapshot.turn);
-    }
-    return hostView(snapshot);
+    const snapshot = await this.enter(code);
+    return snapshot && hostView(snapshot);
   }
 
   async playerState(code: string, id: string) {
-    const snapshot = await this.play.getSnapshot(code);
+    const snapshot = await this.enter(code);
     return snapshot && playerView(snapshot, id);
   }
 
   stopTimer(code: string) {
     clearTimeout(this.timers.get(code));
     this.timers.delete(code);
+  }
+
+  /** After a restart of the server the first who returns starts the timer. */
+  private async enter(code: string) {
+    const snapshot = await this.play.getSnapshot(code);
+    if (snapshot?.turn.phase === 'question' && !this.timers.has(code)) {
+      this.startTimer(code, snapshot.turn);
+    }
+    return snapshot;
   }
 
   private async move(code: string, from: Pick<Turn, 'phase' | 'index'>) {
@@ -110,28 +118,30 @@ export class PlayGateway implements OnModuleDestroy {
   private startTimer(code: string, turn: Turn) {
     const timer = setTimeout(
       () => {
-        this.move(code, turn).catch((error: unknown) =>
-          // The host still has the button that shows the answer.
-          this.logger.error(`Could not end a question: ${String(error)}`),
-        );
+        this.move(code, turn).catch((error: unknown) => {
+          this.logger.error(`Could not end a question: ${String(error)}`);
+          // Redis may be back in a moment.
+          if (this.timers.get(code) === timer) this.startTimer(code, turn);
+        });
       },
       Math.max(0, turn.endsAt - Date.now()) + GRACE_MS,
     );
     this.timers.set(code, timer);
   }
 
-  /** Nobody has to wait for the timer when everyone has answered. */
-  private async afterAnswer(code: string) {
+  /** Ends the question early if everyone who is here has answered. */
+  async checkWaiting(code: string) {
     const snapshot = await this.play.getSnapshot(code);
     if (snapshot?.turn.phase !== 'question') return;
     const { turn, players, answerOf } = snapshot;
-    const isWaiting = players.some(
-      ({ id }) => this.isOnline(code, id) && !answerOf(turn.index, id),
+    const here = players.filter(({ id }) =>
+      this.presence.isHere(this.server, playerRoom(code, id)),
     );
-    if (isWaiting) {
-      this.server.to(hostRoom(code)).emit('host:state', hostView(snapshot));
-    } else {
+    // If everyone has disappeared, the timer gives them time to return.
+    if (here.length > 0 && here.every(({ id }) => answerOf(turn.index, id))) {
       await this.move(code, turn);
+    } else {
+      this.server.to(hostRoom(code)).emit('host:state', hostView(snapshot));
     }
   }
 
@@ -145,9 +155,5 @@ export class PlayGateway implements OnModuleDestroy {
         .to(playerRoom(code, id))
         .emit('player:state', playerView(snapshot, id, standings));
     }
-  }
-
-  private isOnline(code: string, id: string) {
-    return this.server.sockets.adapter.rooms.has(playerRoom(code, id));
   }
 }

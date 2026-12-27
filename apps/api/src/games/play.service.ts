@@ -21,13 +21,13 @@ if redis.call('HGET', KEYS[1], 'phase') ~= ARGV[1]
 redis.call('HSET', KEYS[1], 'phase', ARGV[3], 'index', ARGV[4], 'endsAt', ARGV[5])
 return 1`;
 
-/** 1: taken, 0: there is an answer already, -1: the question is over. */
+/** The answer that counts: this one or an earlier one. Empty if too late. */
 const ANSWER = `
 if redis.call('HGET', KEYS[1], 'phase') ~= 'question'
-  or redis.call('HGET', KEYS[1], 'index') ~= ARGV[1] then return -1 end
-local taken = redis.call('HSETNX', KEYS[2], ARGV[2], ARGV[3])
+  or redis.call('HGET', KEYS[1], 'index') ~= ARGV[1] then return '' end
+redis.call('HSETNX', KEYS[2], ARGV[2], ARGV[3])
 redis.call('EXPIRE', KEYS[2], ARGV[4])
-return taken`;
+return redis.call('HGET', KEYS[2], ARGV[2])`;
 
 const fieldOf = (index: number, playerId: string) => `${index}:${playerId}`;
 
@@ -101,8 +101,8 @@ export class PlayService {
     playerId: string,
     index: number,
     { option, stake }: Answer,
-  ): Promise<Result<object, 'too-late' | 'answered'>> {
-    const taken = await this.redis.client.eval(ANSWER, {
+  ): Promise<Result<{ mine: Answer }, 'too-late'>> {
+    const json = await this.redis.client.eval(ANSWER, {
       keys: [gameKey(code), answersKey(code)],
       arguments: [
         String(index),
@@ -111,7 +111,8 @@ export class PlayService {
         String(LIFETIME_S),
       ],
     });
-    if (taken === 1) return { ok: true };
-    return { ok: false, error: taken === 0 ? 'answered' : 'too-late' };
+    return typeof json === 'string' && json
+      ? { ok: true, mine: JSON.parse(json) as Answer }
+      : { ok: false, error: 'too-late' };
   }
 }

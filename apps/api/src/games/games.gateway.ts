@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import {
   ConnectedSocket,
   MessageBody,
@@ -10,6 +11,7 @@ import { z } from 'zod';
 import { codeSchema } from './games.controller.js';
 import { GamesService, type Player } from './games.service.js';
 import { PlayGateway } from './play.gateway.js';
+import { Presence } from './presence.js';
 import {
   gameRoom,
   type GameServer,
@@ -28,12 +30,15 @@ const playerBody = z.object({ id: z.string().max(50) });
 /** The lobby: who is in the game, live on the host's screen. */
 @WebSocketGateway()
 export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
+  private readonly logger = new Logger(GamesGateway.name);
+
   @WebSocketServer()
   private readonly server!: GameServer;
 
   constructor(
     private readonly games: GamesService,
     private readonly play: PlayGateway,
+    private readonly presence: Presence,
   ) {}
 
   @Subscribe('host:open')
@@ -46,6 +51,7 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
       return { ok: false, error: 'no-game' };
     }
     await this.sit(socket, { code: data.code, playerId: null });
+    this.server.to(gameRoom(data.code)).emit('host:here', true);
     const [players, state] = await Promise.all([
       this.lobby(data.code),
       this.play.hostState(data.code),
@@ -68,6 +74,7 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
       phones.emit('player:removed');
       await this.standUp(phones);
       await this.tellHost(code);
+      await this.play.checkWaiting(code);
     }
     return true; // Nest sends no answer for null
   }
@@ -98,7 +105,13 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
     const { id, name } = result.player;
     const state = await this.play.playerState(data.code, id);
     return state
-      ? { ok: true, name, key: result.key, state }
+      ? {
+          ok: true,
+          name,
+          key: result.key,
+          state,
+          isHostHere: this.isHostHere(data.code),
+        }
       : { ok: false, error: 'no-game' };
   }
 
@@ -114,7 +127,9 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
     await this.seatPlayer(socket, data.code, result.player);
     const { id, name } = result.player;
     const state = await this.play.playerState(data.code, id);
-    return state ? { ok: true, name, state } : { ok: false, error: 'no-game' };
+    return state
+      ? { ok: true, name, state, isHostHere: this.isHostHere(data.code) }
+      : { ok: false, error: 'no-game' };
   }
 
   @Subscribe('player:leave')
@@ -124,6 +139,7 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
       await this.games.removePlayer(seat.code, seat.playerId);
       await this.standUp(this.server.in(playerRoom(seat.code, seat.playerId)));
       await this.tellHost(seat.code);
+      await this.play.checkWaiting(seat.code);
     }
     return true; // Nest sends no answer for null
   }
@@ -131,7 +147,25 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
   /** The player stays in the game: phones fall asleep all the time. */
   async handleDisconnect(socket: GameSocket) {
     const { seat } = socket.data;
-    if (seat?.playerId) await this.tellHost(seat.code);
+    if (!seat) return;
+    const { code, playerId } = seat;
+    if (playerId === null) {
+      this.presence.watch(this.server, hostRoom(code), () =>
+        this.server.to(gameRoom(code)).emit('host:here', false),
+      );
+      return;
+    }
+    // Nobody asked for this, so there is nobody to answer if Redis is away.
+    const warn = (error: unknown) =>
+      this.logger.warn(`Could not tell who has left: ${String(error)}`);
+    this.presence.watch(this.server, playerRoom(code, playerId), () => {
+      this.play.checkWaiting(code).catch(warn);
+    });
+    await this.tellHost(code).catch(warn);
+  }
+
+  private isHostHere(code: string) {
+    return this.presence.isHere(this.server, hostRoom(code));
   }
 
   private async seatPlayer(socket: GameSocket, code: string, { id }: Player) {
@@ -163,17 +197,19 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
   }
 
   private async tellHost(code: string) {
+    if (!this.presence.isConnected(this.server, hostRoom(code))) return;
     this.server
       .to(hostRoom(code))
       .emit('lobby:players', await this.lobby(code));
   }
 
-  /** "Online" is not stored: open connections are the only truth about it. */
   private async lobby(code: string): Promise<LobbyPlayer[]> {
-    const { rooms } = this.server.sockets.adapter;
     return (await this.games.listPlayers(code)).map((player) => ({
       ...player,
-      isOnline: rooms.has(playerRoom(code, player.id)),
+      isOnline: this.presence.isConnected(
+        this.server,
+        playerRoom(code, player.id),
+      ),
     }));
   }
 }

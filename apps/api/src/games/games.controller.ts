@@ -20,6 +20,12 @@ export class GamesController {
     return this.games.create(user.id, quizId);
   }
 
+  @Get('running')
+  @UseGuards(SessionGuard)
+  async getRunning(@CurrentUser() user: UserView) {
+    return { game: await this.games.getRunning(user.id) };
+  }
+
   @Get(':code')
   get(@Param('code', { schema: codeSchema }) code: string) {
     return this.games.getPublic(code);

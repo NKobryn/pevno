@@ -121,7 +121,7 @@ export interface ClientToServerEvents {
     player: { code: string; name: string },
     reply: (
       result: Result<
-        { name: string; key: string; state: PlayerState },
+        { name: string; key: string; state: PlayerState; isHostHere: boolean },
         JoinFailure
       >,
     ) => void,
@@ -130,15 +130,18 @@ export interface ClientToServerEvents {
     player: { code: string; key: string },
     reply: (
       result: Result<
-        { name: string; state: PlayerState },
+        { name: string; state: PlayerState; isHostHere: boolean },
         'no-game' | 'no-player'
       >,
     ) => void,
   ) => void;
-  /** One answer to a question, for good. */
+  /**
+   * One answer to a question, for good. Asked again, the server returns the
+   * answer it has, so a phone that missed the reply can simply repeat.
+   */
   'player:answer': (
     answer: Answer & { index: number },
-    reply: (result: Result<object, 'too-late' | 'answered'>) => void,
+    reply: (result: Result<{ mine: Answer }, 'too-late'>) => void,
   ) => void;
   'player:leave': (reply: (done: true) => void) => void;
 }
@@ -149,6 +152,8 @@ export interface ServerToClientEvents {
   'lobby:players': (players: LobbyPlayer[]) => void;
   'host:state': (state: HostState) => void;
   'player:state': (state: PlayerState) => void;
+  /** To everyone: the host's screen has disappeared or come back. */
+  'host:here': (isHere: boolean) => void;
   /** To a player whom the host has removed. */
   'player:removed': () => void;
   /** To everyone: the host has closed the game. */
