@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { PROVIDER_NAMES, type ProviderId } from './account';
 import { api } from './api';
+import { siteUrl } from './site-url';
 
 interface Provider {
   id: ProviderId;
@@ -17,13 +18,6 @@ export function getProviders(): Promise<Provider[]> {
   return api<Provider[]>('/auth/providers');
 }
 
-const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-
-/** Where people open the site. Services send them back to this address. */
-const SITE_URL =
-  process.env.SITE_URL ??
-  (vercelHost ? `https://${vercelHost}` : 'http://localhost:3200');
-
 const COOKIE = 'pevno-oauth';
 const MAX_AGE = 10 * 60;
 
@@ -34,8 +28,6 @@ const attemptSchema = z.object({
   next: z.string(),
 });
 type Attempt = z.infer<typeof attemptSchema>;
-
-export const siteUrl = (path: string) => new URL(path, SITE_URL);
 
 export const callbackUrl = (provider: ProviderId) =>
   siteUrl(`/auth/${provider}/callback`).href;
@@ -56,7 +48,7 @@ export async function startAttempt(
   (await cookies()).set(COOKIE, JSON.stringify(attempt), {
     httpOnly: true,
     sameSite: 'lax', // must come back with the visitor from another site
-    secure: SITE_URL.startsWith('https:'),
+    secure: siteUrl('/').protocol === 'https:',
     path: '/auth',
     maxAge: MAX_AGE,
   });

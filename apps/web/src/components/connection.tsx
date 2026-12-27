@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { socket } from '@/lib/socket';
+import { ask, socket } from '@/lib/socket';
 
 const STATES = {
   connecting: { text: 'З’єднуюся з ігровим сервером…', dot: 'bg-think' },
@@ -17,7 +17,7 @@ export function Connection() {
     // Being connected is not enough: the server has to answer an event.
     const check = async () => {
       try {
-        await socket.timeout(5_000).emitWithAck('clock:read');
+        await ask('clock:read');
         setState('online');
       } catch {
         setState('offline');

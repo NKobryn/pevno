@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { safePath } from '@/lib/account';
-import { getProviders, siteUrl, startAttempt } from '@/lib/oauth';
+import { getProviders, startAttempt } from '@/lib/oauth';
+import { siteUrl } from '@/lib/site-url';
 
 /** "Continue with…": sends the visitor to the service. */
 export async function GET(

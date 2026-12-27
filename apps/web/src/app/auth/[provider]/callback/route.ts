@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import type { SignedIn } from '@/lib/account';
 import { api } from '@/lib/api';
-import { callbackUrl, finishAttempt, siteUrl } from '@/lib/oauth';
+import { callbackUrl, finishAttempt } from '@/lib/oauth';
+import { siteUrl } from '@/lib/site-url';
 import { getToken, startSession } from '@/lib/session';
 
 /** The service brings the visitor back here with a code or a refusal. */
