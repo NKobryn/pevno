@@ -54,7 +54,7 @@ describe('The lobby (e2e)', () => {
       code,
       key: body.hostKey,
     });
-    expect(opened).toEqual({ ok: true, players: [] });
+    expect(opened).toMatchObject({ ok: true, players: [] });
     return { code, socket, token };
   };
   /** The next list for the host that looks as expected. */
@@ -99,7 +99,7 @@ describe('The lobby (e2e)', () => {
     next = list(socket, ([player]) => player.isOnline);
     const again = connect();
     const resume = { code, key: joined.key };
-    expect(await again.emitWithAck('player:resume', resume)).toEqual({
+    expect(await again.emitWithAck('player:resume', resume)).toMatchObject({
       ok: true,
       name: 'Оля',
     });
@@ -108,7 +108,7 @@ describe('The lobby (e2e)', () => {
     next = list(socket, (players) => players.length === 0);
     await again.emitWithAck('player:leave');
     await next;
-    expect(await again.emitWithAck('player:resume', resume)).toEqual({
+    expect(await again.emitWithAck('player:resume', resume)).toMatchObject({
       ok: false,
       error: 'no-player',
     });

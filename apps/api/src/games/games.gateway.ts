@@ -2,49 +2,28 @@ import {
   ConnectedSocket,
   MessageBody,
   type OnGatewayDisconnect,
-  SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import type {
-  ClientToServerEvents,
-  LobbyPlayer,
-  ServerToClientEvents,
-} from '@pevno/contract';
-import type { DefaultEventsMap, Server, Socket } from 'socket.io';
+import type { LobbyPlayer } from '@pevno/contract';
 import { z } from 'zod';
 import { codeSchema } from './games.controller.js';
 import { GamesService, type Player } from './games.service.js';
-
-/** Who is on the other end. Set by the server, so it can be trusted. */
-interface Seat {
-  code: string;
-  /** Null for the host. */
-  playerId: string | null;
-}
-type Data = { seat?: Seat };
-type GameServer = Server<
-  ClientToServerEvents,
-  ServerToClientEvents,
-  DefaultEventsMap,
-  Data
->;
-type GameSocket = Socket<
-  ClientToServerEvents,
-  ServerToClientEvents,
-  DefaultEventsMap,
-  Data
->;
-
-const Subscribe = SubscribeMessage<keyof ClientToServerEvents>;
+import { PlayGateway } from './play.gateway.js';
+import {
+  gameRoom,
+  type GameServer,
+  type GameSocket,
+  hostedBy,
+  hostRoom,
+  playerRoom,
+  type Seat,
+  Subscribe,
+} from './seats.js';
 
 const withKey = z.object({ code: codeSchema, key: z.string().max(200) });
 const joinBody = z.object({ code: codeSchema, name: z.string().max(200) });
 const playerBody = z.object({ id: z.string().max(50) });
-
-const gameRoom = (code: string) => `game:${code}`;
-const hostRoom = (code: string) => `host:${code}`;
-const playerRoom = (code: string, id: string) => `player:${code}:${id}`;
 
 /** The lobby: who is in the game, live on the host's screen. */
 @WebSocketGateway()
@@ -52,7 +31,10 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
   @WebSocketServer()
   private readonly server!: GameServer;
 
-  constructor(private readonly games: GamesService) {}
+  constructor(
+    private readonly games: GamesService,
+    private readonly play: PlayGateway,
+  ) {}
 
   @Subscribe('host:open')
   async open(
@@ -64,7 +46,13 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
       return { ok: false, error: 'no-game' };
     }
     await this.sit(socket, { code: data.code, playerId: null });
-    return { ok: true, players: await this.lobby(data.code) };
+    const [players, state] = await Promise.all([
+      this.lobby(data.code),
+      this.play.hostState(data.code),
+    ]);
+    return state
+      ? { ok: true, players, state }
+      : { ok: false, error: 'no-game' };
   }
 
   @Subscribe('host:remove')
@@ -72,7 +60,7 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
     @ConnectedSocket() socket: GameSocket,
     @MessageBody() body: unknown,
   ) {
-    const code = this.hostedBy(socket);
+    const code = hostedBy(socket);
     const { data } = playerBody.safeParse(body);
     if (code && data) {
       await this.games.removePlayer(code, data.id);
@@ -86,8 +74,9 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
 
   @Subscribe('host:close')
   async close(@ConnectedSocket() socket: GameSocket) {
-    const code = this.hostedBy(socket);
+    const code = hostedBy(socket);
     if (code) {
+      this.play.stopTimer(code);
       await this.games.close(code);
       const everyone = this.server.in(gameRoom(code));
       everyone.emit('game:closed');
@@ -106,7 +95,11 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
     const result = await this.games.join(data.code, data.name);
     if (!result.ok) return result;
     await this.seatPlayer(socket, data.code, result.player);
-    return { ok: true, name: result.player.name, key: result.key };
+    const { id, name } = result.player;
+    const state = await this.play.playerState(data.code, id);
+    return state
+      ? { ok: true, name, key: result.key, state }
+      : { ok: false, error: 'no-game' };
   }
 
   @Subscribe('player:resume')
@@ -119,7 +112,9 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
     const result = await this.games.resume(data.code, data.key);
     if (!result.ok) return result;
     await this.seatPlayer(socket, data.code, result.player);
-    return { ok: true, name: result.player.name };
+    const { id, name } = result.player;
+    const state = await this.play.playerState(data.code, id);
+    return state ? { ok: true, name, state } : { ok: false, error: 'no-game' };
   }
 
   @Subscribe('player:leave')
@@ -137,10 +132,6 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
   async handleDisconnect(socket: GameSocket) {
     const { seat } = socket.data;
     if (seat?.playerId) await this.tellHost(seat.code);
-  }
-
-  private hostedBy({ data: { seat } }: GameSocket): string | null {
-    return seat?.playerId === null ? seat.code : null;
   }
 
   private async seatPlayer(socket: GameSocket, code: string, { id }: Player) {

@@ -10,11 +10,12 @@ import { QuizzesService } from '../quizzes/quizzes.service.js';
 import { RedisService } from '../redis/redis.service.js';
 
 /** Nobody has to clean up: an abandoned game disappears by itself. */
-const LIFETIME_S = 6 * 3_600;
+export const LIFETIME_S = 6 * 3_600;
 
-const gameKey = (code: string) => `game:${code}`;
+export const gameKey = (code: string) => `game:${code}`;
 const playersKey = (code: string) => `game:${code}:players`;
 const namesKey = (code: string) => `game:${code}:names`;
+export const answersKey = (code: string) => `game:${code}:answers`;
 
 interface StoredPlayer {
   name: string;
@@ -45,9 +46,11 @@ export function cleanName(name: string): string | null {
 
 /**
  * Games that are going on now. They live in Redis:
- * - `game:<code>`: the quiz as it was at the start and the host's key;
+ * - `game:<code>`: the quiz as it was at the start, the host's key and whose
+ *   turn it is;
  * - `game:<code>:players`: id → name and secret;
- * - `game:<code>:names`: name in lower case → id, which keeps names unique.
+ * - `game:<code>:names`: name in lower case → id, which keeps names unique;
+ * - `game:<code>:answers`: question and player → answer.
  */
 @Injectable()
 export class GamesService {
@@ -80,6 +83,9 @@ export class GamesService {
         title: quiz.title,
         hostKey: newSecret(),
         questions: JSON.stringify(questions),
+        phase: 'lobby',
+        index: 0,
+        endsAt: 0,
       });
       return { code };
     }
@@ -180,6 +186,7 @@ export class GamesService {
       gameKey(code),
       playersKey(code),
       namesKey(code),
+      answersKey(code),
     ]);
   }
 
