@@ -11,6 +11,10 @@
     "./quiz": {
       "types": "./quiz.d.ts",
       "default": "./quiz.js"
+    },
+    "./stakes": {
+      "types": "./stakes.d.ts",
+      "default": "./stakes.js"
     }
   }
 }
