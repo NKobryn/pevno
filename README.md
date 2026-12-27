@@ -23,7 +23,7 @@ npm install
 npm run dev
 ```
 
-The first run creates `.env` and starts PostgreSQL and Redis. Then open <http://localhost:3200>.
+The first run creates `.env`, starts PostgreSQL and Redis and creates the tables. Then open <http://localhost:3200>.
 
 ### Sign-in with Google and GitHub (optional)
 
