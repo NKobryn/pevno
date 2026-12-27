@@ -1,10 +1,13 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module.js';
 import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
+import { ImagesModule } from './images/images.module.js';
 import { LiveModule } from './live/live.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { QuizzesModule } from './quizzes/quizzes.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
 @Module({
@@ -18,6 +21,9 @@ import { RedisModule } from './redis/redis.module.js';
     PrismaModule,
     RedisModule,
     HealthModule,
+    AuthModule,
+    QuizzesModule,
+    ImagesModule,
     LiveModule,
   ],
   providers: [
