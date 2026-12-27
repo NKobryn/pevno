@@ -37,12 +37,14 @@ export default function HomePage() {
               ставиш на власну впевненість: що сміливіша ставка, то більший
               виграш або втрата.
             </p>
-            <Link
-              href="/quizzes"
-              className="mt-8 btn-main min-h-14 px-7 text-lg"
-            >
-              Створити вікторину
-            </Link>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/quizzes" className="btn-main min-h-14 px-7 text-lg">
+                Створити вікторину
+              </Link>
+              <Link href="/play" className="btn-line min-h-14 px-7 text-lg">
+                Увійти в гру
+              </Link>
+            </div>
           </div>
           <TryIt />
         </div>
@@ -93,7 +95,9 @@ export default function HomePage() {
 
       <footer className="border-t-2 border-felt-line">
         <div className="container-page flex flex-wrap items-center justify-between gap-4 py-8 text-mist">
-          <p>Вікторини вже можна складати. Гру з друзями ще створюємо.</p>
+          <p>
+            Вікторини й кімнати для гри вже працюють. Саму гру ще створюємо.
+          </p>
           <Connection />
         </div>
       </footer>

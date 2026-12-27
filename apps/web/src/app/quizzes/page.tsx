@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { startGame } from '@/actions/games';
 import { createQuiz } from '@/actions/quizzes';
 import { Header } from '@/components/account/header';
 import { DeleteQuiz } from '@/components/quizzes/delete-quiz';
@@ -88,6 +89,17 @@ export default async function QuizzesPage() {
                     </span>
                   )}
                 </p>
+                {quiz.questionCount > quiz.unfinished && (
+                  // `relative` lifts it above the link that covers the card.
+                  <form
+                    action={startGame.bind(null, quiz.id)}
+                    className="relative mt-5 w-fit"
+                  >
+                    <SubmitButton className="btn-card">
+                      Провести гру
+                    </SubmitButton>
+                  </form>
+                )}
                 <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-2 pt-5">
                   <time dateTime={quiz.updatedAt} className="text-ink-soft">
                     {day.format(new Date(quiz.updatedAt))}

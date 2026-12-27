@@ -1,10 +1,17 @@
 'use client';
 
-import { LIMITS } from '@pevno/contract/quiz';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { LIMITS, problemsOf } from '@pevno/contract/quiz';
+import { ArrowLeft, Play, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from 'react';
+import { startGame } from '@/actions/games';
 import { saveQuiz } from '@/actions/quizzes';
 import { HOME } from '@/lib/account';
 import { Autosaver } from '@/lib/autosaver';
@@ -18,10 +25,12 @@ interface Draft {
   questions: KeyedQuestion[];
 }
 
+let lastKey = 0;
+
 /** Keys live only on the screen: React and dragging need a stable identity. */
 const withKey = (question: Question): KeyedQuestion => ({
   ...question,
-  key: crypto.randomUUID(),
+  key: `new-${++lastKey}`,
 });
 
 const forServer = ({ title, questions }: Draft): QuizDraft => ({
@@ -49,7 +58,7 @@ export function Editor({
   const [draft, setDraft] = useState<Draft>(() => ({
     title: quiz.title,
     questions: (quiz.questions.length ? quiz.questions : [emptyQuestion()]).map(
-      // The same on the server and in the browser, unlike a random key.
+      // The same on the server and in the browser, unlike a counter.
       (question, index) => ({ ...question, key: `saved-${index}` }),
     ),
   }));
@@ -117,6 +126,14 @@ export function Editor({
     if ((await saver.flush()) === 'saved') router.push(HOME);
   };
 
+  const [isStarting, startTransition] = useTransition();
+  const canPlay = questions.some((item) => problemsOf(item).length === 0);
+  const play = () =>
+    startTransition(async () => {
+      // The game takes the quiz from the server, so the last words go first.
+      if ((await saver.flush()) === 'saved') await startGame(id);
+    });
+
   return (
     <>
       <header className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
@@ -128,7 +145,18 @@ export function Editor({
           <ArrowLeft className="size-5" aria-hidden="true" />
           Мої вікторини
         </Link>
-        <SaveState status={status} path={`/quizzes/${id}`} />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <SaveState status={status} path={`/quizzes/${id}`} />
+          <button
+            type="button"
+            disabled={!canPlay || isStarting}
+            onClick={play}
+            className="btn-main"
+          >
+            <Play className="size-5" aria-hidden="true" />
+            Провести гру
+          </button>
+        </div>
       </header>
 
       <main className="container-page pb-20">
