@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Chip } from '@/components/chip';
 import { Connection } from '@/components/connection';
 import { Logo } from '@/components/logo';
@@ -15,8 +16,14 @@ const MAP: { id: Outcome; look: string }[] = [
 export default function HomePage() {
   return (
     <>
-      <header className="container-page py-6">
+      <header className="container-page flex items-center justify-between gap-4 py-6">
         <Logo />
+        <Link
+          href="/quizzes"
+          className="font-semibold underline-offset-4 hover:underline"
+        >
+          Мої вікторини
+        </Link>
       </header>
 
       <main>
@@ -30,6 +37,12 @@ export default function HomePage() {
               ставиш на власну впевненість: що сміливіша ставка, то більший
               виграш або втрата.
             </p>
+            <Link
+              href="/quizzes"
+              className="mt-8 btn-main min-h-14 px-7 text-lg"
+            >
+              Створити вікторину
+            </Link>
           </div>
           <TryIt />
         </div>
@@ -80,7 +93,7 @@ export default function HomePage() {
 
       <footer className="border-t-2 border-felt-line">
         <div className="container-page flex flex-wrap items-center justify-between gap-4 py-8 text-mist">
-          <p>Гру ще створюємо: незабаром тут можна буде зібрати власну.</p>
+          <p>Вікторини вже можна складати. Гру з друзями ще створюємо.</p>
           <Connection />
         </div>
       </footer>

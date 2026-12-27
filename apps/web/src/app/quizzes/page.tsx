@@ -1,0 +1,104 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { createQuiz } from '@/actions/quizzes';
+import { Header } from '@/components/account/header';
+import { DeleteQuiz } from '@/components/quizzes/delete-quiz';
+import { SubmitButton } from '@/components/submit-button';
+import { HOME, loginHref } from '@/lib/account';
+import { api } from '@/lib/api';
+import { questionsCount, type QuizSummary, UNTITLED } from '@/lib/quiz';
+import { requireUser } from '@/lib/session';
+
+export const metadata: Metadata = { title: 'Мої вікторини' };
+
+const day = new Intl.DateTimeFormat('uk', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'Europe/Kyiv',
+});
+
+export default async function QuizzesPage() {
+  const { user, token } = await requireUser(HOME);
+  const quizzes = await api<QuizSummary[]>('/quizzes', { token });
+
+  return (
+    <>
+      <Header user={user} />
+      <main className="container-page pt-6 pb-20 sm:pt-10">
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <h1 className="text-3xl font-bold sm:text-5xl">Мої вікторини</h1>
+          {quizzes.length > 0 && (
+            <form action={createQuiz}>
+              <SubmitButton className="btn-main">Нова вікторина</SubmitButton>
+            </form>
+          )}
+        </div>
+
+        {user.isGuest && quizzes.length > 0 && (
+          <p className="mt-5 max-w-2xl text-mist">
+            Ці вікторини відкриваються лише в цьому браузері.{' '}
+            <Link
+              href={loginHref(HOME)}
+              className="font-semibold text-ivory underline underline-offset-4"
+            >
+              Увійди
+            </Link>
+            , щоб не втратити їх.
+          </p>
+        )}
+
+        {quizzes.length === 0 ? (
+          <section className="mt-10 max-w-2xl card p-6 sm:p-10">
+            <h2 className="text-xl font-semibold sm:text-2xl">
+              Тут ще порожньо
+            </h2>
+            <p className="mt-3 max-w-lg text-ink-soft">
+              Найкращі питання для «Певно» ті, де багато хто впевнений і
+              помиляється. У прикладі вже є чотири таких.
+            </p>
+            <form action={createQuiz} className="mt-7 flex flex-wrap gap-3">
+              <SubmitButton className="btn-main">Нова вікторина</SubmitButton>
+              <SubmitButton
+                name="sample"
+                value="1"
+                className="btn-card min-h-12"
+              >
+                Відкрити приклад
+              </SubmitButton>
+            </form>
+          </section>
+        ) : (
+          <ul className="mt-10 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {quizzes.map((quiz) => (
+              <li key={quiz.id} className="relative flex flex-col card p-6">
+                <h2 className="text-xl leading-snug font-semibold wrap-anywhere">
+                  {/* The link covers the whole card. */}
+                  <Link
+                    href={`/quizzes/${quiz.id}`}
+                    className="after:absolute after:inset-0 after:rounded-3xl"
+                  >
+                    {quiz.title || UNTITLED}
+                  </Link>
+                </h2>
+                <p className="mt-3">
+                  {questionsCount(quiz.questionCount)}
+                  {quiz.unfinished > 0 && (
+                    <span className="text-ink-soft">
+                      , не готово: {quiz.unfinished}
+                    </span>
+                  )}
+                </p>
+                <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-2 pt-5">
+                  <time dateTime={quiz.updatedAt} className="text-ink-soft">
+                    {day.format(new Date(quiz.updatedAt))}
+                  </time>
+                  <DeleteQuiz id={quiz.id} title={quiz.title || UNTITLED} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </>
+  );
+}
