@@ -95,9 +95,7 @@ export default function HomePage() {
 
       <footer className="border-t-2 border-felt-line">
         <div className="container-page flex flex-wrap items-center justify-between gap-4 py-8 text-mist">
-          <p>
-            Вікторини й кімнати для гри вже працюють. Саму гру ще створюємо.
-          </p>
+          <p>Склади вікторину або зайди в гру за кодом.</p>
           <Connection />
         </div>
       </footer>

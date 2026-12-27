@@ -1,12 +1,13 @@
 'use client';
 
-import type { JoinFailure } from '@pevno/contract';
+import type { Answer, JoinFailure, PlayerState } from '@pevno/contract';
 import { LIMITS } from '@pevno/contract/quiz';
 import Link from 'next/link';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useEffectEvent, useState, useTransition } from 'react';
 import { ask, socket } from '@/lib/socket';
 import { useLive } from '@/lib/use-live';
 import { Chip } from '../chip';
+import { PlayerFinal, PlayerQuestion, PlayerReveal } from './player-screens';
 
 const FAILURES: Record<JoinFailure | 'offline', string> = {
   'no-game': 'Цю гру вже закінчено.',
@@ -18,12 +19,13 @@ const FAILURES: Record<JoinFailure | 'offline', string> = {
 
 type Phase = 'loading' | 'form' | 'joined' | 'removed' | 'closed';
 
-/** What a player has on the phone before the first question. */
+/** A player's phone: joining, coming back and the screens of the game. */
 export function PlayerRoom({ code, title }: { code: string; title: string }) {
   // Kept by the browser: scanning the QR again must not create a second player.
   const storageKey = `pevno:${code}`;
   const [phase, setPhase] = useState<Phase>('loading');
   const [name, setName] = useState('');
+  const [game, setGame] = useState<PlayerState>({ phase: 'lobby' });
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
 
@@ -36,6 +38,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
     const result = await ask('player:resume', { code, key });
     if (result.ok) {
       setName(result.name);
+      setGame(result.state);
       setPhase('joined');
     } else {
       localStorage.removeItem(storageKey);
@@ -43,19 +46,33 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
     }
   });
 
+  const leaveFor = useEffectEvent((next: Phase) => {
+    localStorage.removeItem(storageKey);
+    // The result stays on the phone when the host closes a finished game.
+    if (next === 'closed' && game.phase === 'finished') return;
+    setPhase(next);
+  });
+
   useEffect(() => {
-    const leaveFor = (next: Phase) => () => {
-      localStorage.removeItem(storageKey);
-      setPhase(next);
-    };
-    const [removed, closed] = [leaveFor('removed'), leaveFor('closed')];
+    const removed = () => leaveFor('removed');
+    const closed = () => leaveFor('closed');
+    socket.on('player:state', setGame);
     socket.on('player:removed', removed);
     socket.on('game:closed', closed);
     return () => {
+      socket.off('player:state', setGame);
       socket.off('player:removed', removed);
       socket.off('game:closed', closed);
     };
-  }, [storageKey]);
+  }, []);
+
+  const keepAnswer = (index: number, mine: Answer) =>
+    // The next screen may have come before the answer to this request.
+    setGame((current) =>
+      current.phase === 'question' && current.index === index
+        ? { ...current, mine }
+        : current,
+    );
 
   const join = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,6 +86,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
         }
         localStorage.setItem(storageKey, result.key);
         setName(result.name);
+        setGame(result.state);
         setPhase('joined');
       } catch {
         setError(FAILURES.offline);
@@ -110,6 +128,29 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
           </button>
         )}
       </section>
+    );
+  }
+
+  if (phase === 'joined' && game.phase !== 'lobby') {
+    return (
+      <div className="flex w-full flex-col items-center">
+        {!isOnline && game.phase !== 'finished' && (
+          <p role="status" className="mb-4 text-mist">
+            Зв’язок зник. Повертаю тебе в гру…
+          </p>
+        )}
+        {game.phase === 'question' && (
+          <PlayerQuestion
+            key={game.index}
+            state={game}
+            onAnswered={keepAnswer}
+          />
+        )}
+        {game.phase === 'reveal' && <PlayerReveal state={game} />}
+        {game.phase === 'finished' && (
+          <PlayerFinal score={game.score} name={name} />
+        )}
+      </div>
     );
   }
 

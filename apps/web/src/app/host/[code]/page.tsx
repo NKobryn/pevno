@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { HostLobby } from '@/components/live/host-lobby';
+import { HostGame } from '@/components/live/host-game';
 import { QrCode } from '@/components/live/qr-code';
 import { getHostedGame } from '@/lib/game';
 import { UNTITLED } from '@/lib/quiz';
 import { requireUser } from '@/lib/session';
 import { siteUrl } from '@/lib/site-url';
 
-export const metadata: Metadata = { title: 'Кімната гри' };
+export const metadata: Metadata = { title: 'Гра' };
 
 export default async function HostPage({ params }: PageProps<'/host/[code]'>) {
   const { code } = await params;
@@ -17,7 +17,7 @@ export default async function HostPage({ params }: PageProps<'/host/[code]'>) {
   const url = siteUrl(`/play/${code}`);
 
   return (
-    <HostLobby
+    <HostGame
       code={code}
       hostKey={game.hostKey}
       title={game.title || UNTITLED}
