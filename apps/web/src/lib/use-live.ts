@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
+import { syncClock } from './clock';
 import { socket } from './socket';
 
 /**
@@ -11,6 +12,7 @@ export function useLive(introduce: () => Promise<void>): boolean {
 
   const greet = useEffectEvent(async () => {
     try {
+      await syncClock();
       await introduce();
       setIsOnline(true);
     } catch {

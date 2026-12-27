@@ -1,6 +1,6 @@
-import type { Stake } from '@/lib/stakes';
+import type { StakeId } from '@/lib/stakes';
 
-const COLORS: Record<Stake['id'], string> = {
+const COLORS: Record<StakeId, string> = {
   guess: 'text-guess',
   think: 'text-think',
   sure: 'text-sure',
@@ -11,7 +11,7 @@ export function Chip({
   stake,
   className = '',
 }: {
-  stake: Stake['id'];
+  stake: StakeId;
   className?: string;
 }) {
   return (

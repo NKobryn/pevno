@@ -1,8 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { outcomeOf, OUTCOMES, signed, STAKES, type Stake } from '@/lib/stakes';
+import {
+  outcomeOf,
+  OUTCOMES,
+  signed,
+  type StakeId,
+  STAKES,
+} from '@/lib/stakes';
 import { Chip } from './chip';
+import { StakePicker } from './stake-picker';
 
 const QUESTION = {
   text: 'Яке місто є столицею Австралії?',
@@ -16,10 +23,11 @@ const focus = (element: HTMLElement | null) => element?.focus();
 /** One question of the game, played right on the page. */
 export function TryIt() {
   const [answer, setAnswer] = useState<string>();
-  const [stake, setStake] = useState<Stake>();
+  const [stake, setStake] = useState<StakeId>();
 
   const isRight = answer === QUESTION.right;
-  const outcome = stake && OUTCOMES[outcomeOf(stake.id, isRight)];
+  const points = STAKES.find(({ id }) => id === stake);
+  const outcome = stake && OUTCOMES[outcomeOf(stake, isRight)];
 
   const restart = () => {
     setAnswer(undefined);
@@ -69,32 +77,16 @@ export function TryIt() {
                 ? 'Яка твоя ставка?'
                 : 'Обери відповідь, а потім постав на свою впевненість'}
             </p>
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {STAKES.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={!answer}
-                  onClick={() => setStake(item)}
-                  className="group flex flex-col items-center gap-2.5 rounded-xl px-1 py-2 text-center text-sm leading-tight font-medium transition-opacity disabled:cursor-default disabled:opacity-45 sm:text-base"
-                >
-                  <Chip
-                    stake={item.id}
-                    className="size-20 transition-transform group-enabled:group-hover:-translate-y-1.5 sm:size-24"
-                  />
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <StakePicker disabled={!answer} onPick={setStake} />
           </>
         )}
 
-        {stake && outcome && (
+        {stake && outcome && points && (
           // The pressed chip is gone, so the focus moves to what replaced it.
           <div ref={focus} tabIndex={-1} className="animate-deal outline-none">
             <p className="flex items-center gap-3 font-display text-2xl font-bold">
-              <Chip stake={stake.id} className="size-11" />
-              {signed(isRight ? stake.right : stake.wrong)}
+              <Chip stake={stake} className="size-11" />
+              {signed(isRight ? points.right : points.wrong)}
               <span className="text-lg font-medium">{outcome.title}</span>
             </p>
             <p className="mt-3">{outcome.text}</p>

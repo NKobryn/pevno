@@ -1,11 +1,13 @@
+import { STAKES as POINTS, type StakeId } from '@pevno/contract/stakes';
+
 /** How sure a player says they are. The bigger the claim, the bigger the risk. */
 export const STAKES = [
-  { id: 'guess', label: 'Вгадую', right: 50, wrong: 0 },
-  { id: 'think', label: 'Здається, так', right: 80, wrong: -30 },
-  { id: 'sure', label: 'Точно знаю', right: 100, wrong: -100 },
-] as const;
+  { id: 'guess', label: 'Вгадую', ...POINTS.guess },
+  { id: 'think', label: 'Здається, так', ...POINTS.think },
+  { id: 'sure', label: 'Точно знаю', ...POINTS.sure },
+] satisfies { id: StakeId; label: string; right: number; wrong: number }[];
 
-export type Stake = (typeof STAKES)[number];
+export type { StakeId };
 
 export const OUTCOMES = {
   known: {
@@ -29,7 +31,7 @@ export const OUTCOMES = {
 export type Outcome = keyof typeof OUTCOMES;
 
 /** Which square of the knowledge map an answer falls into. */
-export function outcomeOf(stake: Stake['id'], isRight: boolean): Outcome {
+export function outcomeOf(stake: StakeId, isRight: boolean): Outcome {
   if (stake === 'guess') return isRight ? 'lucky' : 'gap';
   return isRight ? 'known' : 'illusion';
 }

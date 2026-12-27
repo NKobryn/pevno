@@ -1,4 +1,5 @@
 import type { Problem, Question } from '@pevno/contract/quiz';
+import { plural } from './plural';
 
 export type { Problem, Question };
 
@@ -48,10 +49,6 @@ export function withoutOption(question: Question, index: number): Question {
   };
 }
 
-const rules = new Intl.PluralRules('uk');
-
 /** 1 питання, 2 питання, 5 питань. */
-export function questionsCount(count: number): string {
-  const rule = rules.select(count);
-  return `${count} ${rule === 'one' || rule === 'few' ? 'питання' : 'питань'}`;
-}
+export const questionsCount = (count: number) =>
+  `${count} ${plural(count, ['питання', 'питання', 'питань'])}`;
