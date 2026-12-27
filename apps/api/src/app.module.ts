@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
 import { validateEnv } from './config/env.js';
+import { GamesModule } from './games/games.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { LiveModule } from './live/live.module.js';
@@ -24,6 +25,7 @@ import { RedisModule } from './redis/redis.module.js';
     AuthModule,
     QuizzesModule,
     ImagesModule,
+    GamesModule,
     LiveModule,
   ],
   providers: [

@@ -9,6 +9,8 @@ export const LIMITS = {
   explanation: 300,
   minOptions: 2,
   maxOptions: 4,
+  players: 100,
+  playerName: 20,
 };
 
 export const SECONDS = [10, 15, 20, 30, 45, 60, 90];

@@ -7,6 +7,9 @@ export declare const LIMITS: {
   readonly explanation: number;
   readonly minOptions: number;
   readonly maxOptions: number;
+  /** In one game. */
+  readonly players: number;
+  readonly playerName: number;
 };
 
 /** How long a question may stay open. */
