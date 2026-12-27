@@ -8,3 +8,102 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum OAuthProvider {
+  github
+  google
+}
+
+/// Someone who creates quizzes. Without identities it is a guest: the account
+/// lives as long as its session, unless they sign in.
+model User {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  /// Always confirmed by the service, so it can join two services together.
+  email     String?  @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  identities Identity[]
+  sessions   Session[]
+  quizzes    Quiz[]
+  images     Image[]
+
+  @@map("users")
+}
+
+/// A way to sign in.
+model Identity {
+  provider   OAuthProvider
+  /// The id on that site: emails and names change, it does not.
+  providerId String        @map("provider_id")
+  userId     String        @map("user_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerId])
+  @@unique([userId, provider])
+  @@map("identities")
+}
+
+model Session {
+  /// SHA-256: whoever reads the database cannot sign in with it.
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Quiz {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  title     String   @default("")
+  /// Grows with every save, so a forgotten tab cannot overwrite newer work.
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@index([ownerId, updatedAt])
+  @@map("quizzes")
+}
+
+model Question {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  quizId      String   @map("quiz_id") @db.Uuid
+  position    Int
+  text        String
+  options     String[]
+  /// Index in `options`; null while the draft has no right answer.
+  right       Int?
+  seconds     Int
+  explanation String
+  imageId     String?  @map("image_id") @db.Uuid
+
+  quiz  Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  image Image? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
+  @@unique([quizId, position])
+  @@index([imageId])
+  @@map("questions")
+}
+
+/// In the database because free hosting has no disk that survives a restart.
+model Image {
+  id        String   @id @default(uuid(4)) @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  type      String
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@index([ownerId])
+  @@map("images")
+}
