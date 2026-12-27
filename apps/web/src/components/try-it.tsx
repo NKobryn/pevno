@@ -37,7 +37,7 @@ export function TryIt() {
   return (
     <section
       aria-label="Спробуй одне питання"
-      className="rounded-3xl bg-ivory p-5 text-ink shadow-[0_10px_0_var(--color-felt-deep)] sm:p-7"
+      className="rounded-3xl bg-paper p-5 text-ink shadow-[0_10px_0_var(--color-felt-deep)] sm:p-7"
     >
       <h2 className="text-xl leading-snug font-semibold sm:text-2xl">
         {QUESTION.text}
@@ -47,10 +47,10 @@ export function TryIt() {
         {QUESTION.options.map((option) => {
           const look = !stake
             ? answer === option
-              ? 'border-ink bg-ink text-ivory'
+              ? 'border-ink bg-ink text-paper'
               : 'border-ink/25 hover:border-ink'
             : option === QUESTION.right
-              ? 'border-felt bg-felt text-ivory'
+              ? 'border-felt bg-felt text-paper'
               : option === answer
                 ? 'border-ink/25 line-through'
                 : 'border-ink/15 text-ink-soft';

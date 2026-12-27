@@ -7,10 +7,10 @@ import { type Outcome, OUTCOMES, signed, STAKES } from '@/lib/stakes';
 
 /** The map: sure on top, not sure below; right on the left, wrong on the right. */
 const MAP: { id: Outcome; look: string }[] = [
-  { id: 'known', look: 'bg-ivory text-ink' },
+  { id: 'known', look: 'bg-paper text-ink' },
   { id: 'illusion', look: 'bg-sure text-ink' },
   { id: 'lucky', look: 'bg-guess text-ink' },
-  { id: 'gap', look: 'bg-felt text-ivory' },
+  { id: 'gap', look: 'bg-felt text-paper' },
 ];
 
 export default function HomePage() {

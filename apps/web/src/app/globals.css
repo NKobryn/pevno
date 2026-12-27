@@ -1,21 +1,24 @@
 @import 'tailwindcss';
 
 /*
- * A card table: felt, ivory cards and three chips. A chip's colour always
- * means the same stake, on every screen of the game.
+ * A card table in the evening: blue felt, light cards and three chips. A
+ * chip's colour always means the same stake, on every screen of the game.
  */
 @theme {
-  --color-felt: #0b5a45;
-  --color-felt-deep: #074232;
-  --color-felt-line: #2f8069;
-  --color-ivory: #fff6dd;
-  --color-ink: #10251e;
-  --color-ink-soft: #4a6057;
-  --color-mist: #cfe8dc;
+  --color-felt: #17235c;
+  --color-felt-deep: #0f1845;
+  --color-felt-line: #6070c0;
+  --color-paper: #f3f5ff;
+  --color-ink: #0f1640;
+  --color-ink-soft: #535b86;
+  --color-mist: #c5cdf5;
 
-  --color-guess: #8fd8ff;
-  --color-think: #ffb01f;
-  --color-sure: #ff6f9c;
+  /* What to press or notice. */
+  --color-accent: #ff7a6b;
+
+  --color-guess: #7cc8ff;
+  --color-think: #b596ff;
+  --color-sure: #ff6b5e;
 
   --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-unbounded), var(--font-sans);
@@ -32,7 +35,7 @@
 
 @layer base {
   body {
-    @apply bg-felt text-ivory antialiased;
+    @apply bg-felt text-paper antialiased;
   }
 
   h1,
@@ -45,7 +48,7 @@
   }
 
   :focus-visible {
-    @apply outline-3 outline-offset-3 outline-think;
+    @apply outline-3 outline-offset-3 outline-accent;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -66,21 +69,21 @@
 
 /* The main action of a screen, on felt. */
 @utility btn-main {
-  @apply btn bg-think text-ink hover:bg-[#ffc14d];
+  @apply btn bg-accent text-ink hover:bg-[#ff9486];
 }
 
 /* Everything else on felt. */
 @utility btn-line {
-  @apply btn border-2 border-felt-line text-ivory hover:bg-felt-deep;
+  @apply btn border-2 border-felt-line text-paper hover:bg-felt-deep;
 }
 
-/* Actions on an ivory card. */
+/* Actions on a card. */
 @utility btn-card {
   @apply btn min-h-11 border-2 border-ink/20 px-4 text-ink hover:border-ink/50;
 }
 
 @utility card {
-  @apply rounded-3xl bg-ivory text-ink shadow-[0_10px_0_var(--color-felt-deep)];
+  @apply rounded-3xl bg-paper text-ink shadow-[0_10px_0_var(--color-felt-deep)];
 }
 
 @utility field {

@@ -170,7 +170,7 @@ export function Editor({
             const title = event.target.value;
             change((current) => ({ ...current, title }));
           }}
-          className="w-full border-b-2 border-transparent bg-transparent py-2 font-display text-2xl font-bold placeholder:text-mist/70 hover:border-felt-line focus:border-think focus:outline-none sm:text-4xl"
+          className="w-full border-b-2 border-transparent bg-transparent py-2 font-display text-2xl font-bold placeholder:text-mist/70 hover:border-felt-line focus:border-accent focus:outline-none sm:text-4xl"
         />
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[17rem_1fr] lg:items-start lg:gap-8">

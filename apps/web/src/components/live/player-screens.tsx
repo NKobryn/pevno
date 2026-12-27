@@ -74,7 +74,7 @@ export function PlayerQuestion({
               onClick={() => setOption(i)}
               className={`min-h-14 rounded-xl border-2 px-3 py-2 text-left font-medium wrap-anywhere transition-colors disabled:cursor-default ${
                 chosen === i
-                  ? 'border-ink bg-ink text-ivory'
+                  ? 'border-ink bg-ink text-paper'
                   : mine
                     ? 'border-ink/15 text-ink-soft'
                     : 'border-ink/25'
@@ -139,7 +139,7 @@ export function PlayerReveal({ state }: { state: StateOf<'reveal'> }) {
           </span>
         </h1>
         {outcome && <p className="mt-3">{outcome.text}</p>}
-        <p className="mt-5 rounded-xl bg-felt px-4 py-3 font-semibold wrap-anywhere text-ivory">
+        <p className="mt-5 rounded-xl bg-felt px-4 py-3 font-semibold wrap-anywhere text-paper">
           <span className="block text-sm font-normal text-mist">
             Правильна відповідь
           </span>

@@ -47,7 +47,7 @@ export function HostLobby({
       </div>
 
       {isLocal && (
-        <p className="mt-8 rounded-xl bg-think px-4 py-3 text-ink">
+        <p className="mt-8 rounded-xl bg-felt-deep px-4 py-3 text-mist">
           Телефон не відкриє адресу localhost. Щоб грати з телефонів, запусти
           сайт командою <code className="font-semibold">npm run dev:phone</code>
           .
@@ -58,7 +58,7 @@ export function HostLobby({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="players" className="text-2xl font-bold sm:text-3xl">
             Гравці{' '}
-            <span aria-live="polite" className="text-think">
+            <span aria-live="polite" className="text-accent">
               {players.length}
             </span>
           </h2>
@@ -87,7 +87,7 @@ export function HostLobby({
                 key={id}
                 className={`flex animate-deal items-center rounded-xl pl-4 text-lg font-semibold ${
                   isOnline
-                    ? 'bg-ivory text-ink'
+                    ? 'bg-paper text-ink'
                     : 'border-2 border-dashed border-felt-line text-mist'
                 }`}
               >

@@ -36,7 +36,7 @@ export function HostQuestion({
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <p className="text-xl">
           Відповіли{' '}
-          <span className="font-display font-bold text-think">{answered}</span>{' '}
+          <span className="font-display font-bold text-accent">{answered}</span>{' '}
           з {playerCount}
         </p>
         <button type="button" onClick={onNext} className="btn-line">

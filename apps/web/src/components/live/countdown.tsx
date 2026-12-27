@@ -26,7 +26,7 @@ export function Countdown({
     <div className="flex items-center gap-4">
       <div className="h-3 flex-1 overflow-hidden rounded-full bg-felt-deep">
         <div
-          className={`h-full origin-left rounded-full ${isEnding ? 'bg-sure' : 'bg-think'}`}
+          className={`h-full origin-left rounded-full ${isEnding ? 'bg-accent' : 'bg-paper'}`}
           style={{
             transform: `scaleX(${Math.min(1, ms / (seconds * 1_000))})`,
           }}

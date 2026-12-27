@@ -148,7 +148,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
         {trouble && game.phase !== 'finished' && (
           <p
             role="status"
-            className="mb-5 w-full max-w-md rounded-xl bg-think px-4 py-3 text-ink"
+            className="mb-5 w-full max-w-md rounded-xl bg-accent px-4 py-3 text-ink"
           >
             {trouble}
           </p>

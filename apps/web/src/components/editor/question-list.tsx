@@ -142,8 +142,8 @@ function Tile({
         onClick={onSelect}
         className={`flex min-h-12 min-w-12 cursor-grab items-center justify-center gap-3 rounded-xl px-3 text-left select-none [-webkit-touch-callout:none] active:cursor-grabbing lg:w-full lg:justify-start ${
           isSelected
-            ? 'bg-ivory text-ink'
-            : 'bg-felt-deep text-ivory hover:bg-felt-line/60'
+            ? 'bg-paper text-ink'
+            : 'bg-felt-deep text-paper hover:bg-felt-line/60'
         } ${isDragging ? 'shadow-xl' : ''}`}
       >
         <span className="font-display font-semibold">{number}</span>
@@ -151,7 +151,7 @@ function Tile({
           {question.text.trim() || 'Нове питання'}
         </span>
         {!isReady && (
-          <span className="size-2.5 shrink-0 rounded-full bg-think ring-1 ring-ink/40">
+          <span className="size-2.5 shrink-0 rounded-full bg-accent ring-1 ring-ink/40">
             <span className="sr-only">не готове</span>
           </span>
         )}

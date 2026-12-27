@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     'Вікторина наживо, де ставиш на свою впевненість. Після гри видно, що ти знаєш, а що лише здавалося.',
 };
 
-export const viewport: Viewport = { themeColor: '#0b5a45' };
+export const viewport: Viewport = { themeColor: '#17235c' };
 
 export default function RootLayout({
   children,

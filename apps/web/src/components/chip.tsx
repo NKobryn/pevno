@@ -29,9 +29,9 @@ export function Chip({
         fill="none"
         strokeWidth="11"
         strokeDasharray="18.85 18.85"
-        className="stroke-ivory"
+        className="stroke-paper"
       />
-      <circle cx="50" cy="50" r="25" className="fill-ivory" />
+      <circle cx="50" cy="50" r="25" className="fill-paper" />
       <circle cx="50" cy="50" r="19" fill="currentColor" />
     </svg>
   );

@@ -79,7 +79,7 @@ export function QuestionForm({
               key={index}
               className={`flex items-center rounded-xl border-2 pr-1 focus-within:border-ink ${
                 right === index
-                  ? 'border-felt bg-felt text-ivory'
+                  ? 'border-felt bg-felt text-paper'
                   : 'border-ink/25 bg-white/50'
               }`}
             >
@@ -92,7 +92,7 @@ export function QuestionForm({
                   aria-label={`Варіант ${index + 1} правильний`}
                   className="peer sr-only"
                 />
-                <span className="grid size-6 place-items-center rounded-full border-2 border-current peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-think">
+                <span className="grid size-6 place-items-center rounded-full border-2 border-current peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
                   {right === index && (
                     <Check
                       className="size-4"
@@ -172,7 +172,7 @@ export function QuestionForm({
       </div>
 
       {problems.length > 0 && (
-        <p className="mt-6 rounded-xl bg-think/30 px-4 py-3">
+        <p className="mt-6 rounded-xl bg-accent/30 px-4 py-3">
           <span className="font-semibold">Щоб питання потрапило в гру:</span>{' '}
           {problems.map((problem) => PROBLEMS[problem]).join(', ')}.
         </p>

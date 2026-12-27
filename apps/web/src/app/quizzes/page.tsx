@@ -40,7 +40,7 @@ export default async function QuizzesPage() {
         </div>
 
         {running && (
-          <p className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-think px-5 py-4 text-lg text-ink">
+          <p className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-paper px-5 py-4 text-lg text-ink">
             <span className="min-w-0 wrap-anywhere">
               Гра «{running.title || UNTITLED}» ще триває.
             </span>
@@ -55,7 +55,7 @@ export default async function QuizzesPage() {
             Ці вікторини відкриваються лише в цьому браузері.{' '}
             <Link
               href={loginHref(HOME)}
-              className="font-semibold text-ivory underline underline-offset-4"
+              className="font-semibold text-paper underline underline-offset-4"
             >
               Увійди
             </Link>

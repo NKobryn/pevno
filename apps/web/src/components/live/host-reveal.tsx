@@ -42,7 +42,7 @@ export function HostReveal({
               <li key={option}>
                 <p className="flex items-center gap-2.5 text-lg font-semibold">
                   {i === right && (
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-felt text-ivory">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-felt text-paper">
                       <Check className="size-4" strokeWidth={3.5} aria-hidden />
                       <span className="sr-only">Правильна відповідь:</span>
                     </span>
