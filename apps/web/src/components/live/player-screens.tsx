@@ -40,10 +40,9 @@ export function PlayerQuestion({
       if (option === undefined) return;
       setError('');
       try {
-        const answer = { option, stake };
-        const result = await ask('player:answer', { index, ...answer });
-        if (result.ok) onAnswered(index, answer);
-        else if (result.error === 'too-late') setError('Час уже вийшов.');
+        const result = await ask('player:answer', { index, option, stake });
+        if (result.ok) onAnswered(index, result.mine);
+        else setError('Час уже вийшов.');
       } catch {
         setError('Відповідь не дійшла. Спробуй ще раз.');
       }

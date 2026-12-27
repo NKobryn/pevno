@@ -14,6 +14,15 @@ async function orNull<T>(request: Promise<T>): Promise<T | null> {
   }
 }
 
+/** The game to return to after a closed tab; null when there is none. */
+export const getRunningGame = async (token: string) =>
+  (
+    await api<{ game: { code: string; title: string } | null }>(
+      '/games/running',
+      { token },
+    )
+  ).game;
+
 /** What a player sees before joining; null when there is no such game. */
 export const getGame = (code: string) =>
   orNull(api<{ title: string }>(`/games/${encodeURIComponent(code)}`));

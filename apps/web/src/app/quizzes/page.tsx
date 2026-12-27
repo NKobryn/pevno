@@ -7,6 +7,7 @@ import { DeleteQuiz } from '@/components/quizzes/delete-quiz';
 import { SubmitButton } from '@/components/submit-button';
 import { HOME, loginHref } from '@/lib/account';
 import { api } from '@/lib/api';
+import { getRunningGame } from '@/lib/game';
 import { questionsCount, type QuizSummary, UNTITLED } from '@/lib/quiz';
 import { requireUser } from '@/lib/session';
 
@@ -20,7 +21,10 @@ const day = new Intl.DateTimeFormat('uk', {
 
 export default async function QuizzesPage() {
   const { user, token } = await requireUser(HOME);
-  const quizzes = await api<QuizSummary[]>('/quizzes', { token });
+  const [quizzes, running] = await Promise.all([
+    api<QuizSummary[]>('/quizzes', { token }),
+    getRunningGame(token),
+  ]);
 
   return (
     <>
@@ -34,6 +38,17 @@ export default async function QuizzesPage() {
             </form>
           )}
         </div>
+
+        {running && (
+          <p className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-think px-5 py-4 text-lg text-ink">
+            <span className="min-w-0 wrap-anywhere">
+              Гра «{running.title || UNTITLED}» ще триває.
+            </span>
+            <Link href={`/host/${running.code}`} className="btn-card">
+              Повернутися до гри
+            </Link>
+          </p>
+        )}
 
         {user.isGuest && quizzes.length > 0 && (
           <p className="mt-5 max-w-2xl text-mist">

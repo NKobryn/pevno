@@ -26,6 +26,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
   const [phase, setPhase] = useState<Phase>('loading');
   const [name, setName] = useState('');
   const [game, setGame] = useState<PlayerState>({ phase: 'lobby' });
+  const [isHostHere, setIsHostHere] = useState(true);
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
 
@@ -39,6 +40,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
     if (result.ok) {
       setName(result.name);
       setGame(result.state);
+      setIsHostHere(result.isHostHere);
       setPhase('joined');
     } else {
       localStorage.removeItem(storageKey);
@@ -57,10 +59,12 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
     const removed = () => leaveFor('removed');
     const closed = () => leaveFor('closed');
     socket.on('player:state', setGame);
+    socket.on('host:here', setIsHostHere);
     socket.on('player:removed', removed);
     socket.on('game:closed', closed);
     return () => {
       socket.off('player:state', setGame);
+      socket.off('host:here', setIsHostHere);
       socket.off('player:removed', removed);
       socket.off('game:closed', closed);
     };
@@ -87,6 +91,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
         localStorage.setItem(storageKey, result.key);
         setName(result.name);
         setGame(result.state);
+        setIsHostHere(result.isHostHere);
         setPhase('joined');
       } catch {
         setError(FAILURES.offline);
@@ -99,6 +104,12 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
     localStorage.removeItem(storageKey);
     setPhase('form');
   };
+
+  const trouble = !isOnline
+    ? 'Зв’язок зник. Повертаю тебе в гру…'
+    : !isHostHere
+      ? 'Ведучий не на зв’язку. Не закривай сторінку: гра чекає на нього.'
+      : '';
 
   if (phase === 'loading') {
     return (
@@ -134,9 +145,12 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
   if (phase === 'joined' && game.phase !== 'lobby') {
     return (
       <div className="flex w-full flex-col items-center">
-        {!isOnline && game.phase !== 'finished' && (
-          <p role="status" className="mb-4 text-mist">
-            Зв’язок зник. Повертаю тебе в гру…
+        {trouble && game.phase !== 'finished' && (
+          <p
+            role="status"
+            className="mb-5 w-full max-w-md rounded-xl bg-think px-4 py-3 text-ink"
+          >
+            {trouble}
           </p>
         )}
         {game.phase === 'question' && (
@@ -160,9 +174,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
         <Chip stake="think" className="size-28 animate-deal" />
         <h1 className="mt-6 text-3xl font-bold wrap-anywhere">{name}</h1>
         <p role="status" className="mt-3 text-lg text-mist">
-          {isOnline
-            ? 'Тебе вже видно на екрані ведучого. Чекаємо на початок.'
-            : 'Зв’язок зник. Повертаю тебе в гру…'}
+          {trouble || 'Тебе вже видно на екрані ведучого. Чекаємо на початок.'}
         </p>
         <button type="button" onClick={leave} className="mt-10 btn-line">
           Вийти або змінити ім’я

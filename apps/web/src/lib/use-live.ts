@@ -27,8 +27,18 @@ export function useLive(introduce: () => Promise<void>): boolean {
     const lost = () => setIsOnline(false);
     socket.on('connect', connected);
     socket.on('disconnect', lost);
+    // A phone that wakes up does not know yet that its connection is dead.
+    const wake = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (socket.connected) void greet();
+      else socket.connect();
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
     socket.connect();
     return () => {
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
       socket.off('connect', connected);
       socket.off('disconnect', lost);
       socket.disconnect();
