@@ -12,7 +12,7 @@ In most quiz games the fastest finger wins. Here speed gives nothing: after ever
 
 The numbers make honesty the best strategy: "I think so" pays off from a 50% chance of being right, "for sure" from about 78%.
 
-> **Status:** the foundation is ready. The quiz editor, the lobby and the live game come next.
+> **Status:** you can write quizzes. The lobby and the live game come next.
 
 ## Run it
 
@@ -25,6 +25,10 @@ npm run dev
 
 The first run creates `.env` and starts PostgreSQL and Redis. Then open <http://localhost:3200>.
 
+### Sign-in with Google and GitHub (optional)
+
+Without keys there is still the guest mode. To show the buttons, create an OAuth app with the callback `http://localhost:3200/auth/github/callback` (or `/google/`) and put its id and secret into `.env`.
+
 ## How it is built
 
 ```
@@ -33,7 +37,10 @@ browser ──HTTP──────▶ Next.js   apps/web   :3200
                                                 └──▶ PostgreSQL  quizzes and results
 ```
 
-- `packages/contract` holds the types of the WebSocket events. Both sides import them, so changing an event breaks the build until both follow.
+- `packages/contract` holds the types of the WebSocket events and the rules of a finished question. Both sides import them, so changing one breaks the build until both follow.
+- The editor saves by itself. Every save names the version it started from, so a forgotten tab gets a conflict instead of overwriting newer work.
+- Authors can start as guests; when they sign in, their quizzes move to the account. The session token stays in an `httpOnly` cookie, and the database keeps only its hash.
+- Pictures are shrunk in the browser and checked by their first bytes on the server.
 - Countdowns will use the server's clock (`clock:read`): clocks on phones differ.
 - `/api/health` is 200 only when both PostgreSQL and Redis answer.
 
