@@ -3,9 +3,10 @@ import type {
   ServerToClientEvents,
 } from '@pevno/contract';
 import { io, type Socket } from 'socket.io-client';
+import { API_URL } from './api-url';
 
 /** One connection for the whole tab. It opens when somebody needs it. */
 export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4200',
+  API_URL,
   { autoConnect: false, transports: ['websocket'] },
 );
