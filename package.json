@@ -12,6 +12,7 @@
   "scripts": {
     "predev": "node scripts/ensure-env.mjs && npm run services:up",
     "dev": "concurrently --kill-others --names api,web --prefix-colors green,yellow \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:phone": "node scripts/dev-phone.mjs",
     "dev:api": "npm run start:dev --workspace=api",
     "dev:web": "npm run dev --workspace=web",
     "services:up": "docker compose up -d --wait && npm run db:deploy --workspace=api",
