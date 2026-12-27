@@ -17,6 +17,7 @@
     "dev:web": "npm run dev --workspace=web",
     "services:up": "docker compose up -d --wait && npm run db:deploy --workspace=api",
     "services:down": "docker compose down",
+    "load": "node scripts/load.mjs",
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",

@@ -48,7 +48,11 @@ browser ──HTTP──────▶ Next.js   apps/web   :3200
 - Points are never stored, only counted from the answers (`scoring.ts`), so nothing can be added twice.
 - The right answer does not reach a phone before the question is over.
 - Every message carries the whole screen: whoever missed one is right again after the next.
-- Two equal names at the same moment: `HSETNX` lets in only the first.
+- Joining is one Lua script too: of two equal names only the first gets in, and exactly 100 people fit even if more come at once.
+- An answer can be repeated safely: the server returns the one it already has, so a lost reply does not leave a phone stuck.
+- Whoever has just disappeared counts as present for five seconds, so a blink of the network costs nobody a question. After that the game stops waiting for them.
+- After a restart of the API the phones return by themselves, and the first one starts the timer again: its end is kept in Redis.
+- Each connection has a budget of events (a token bucket), and each host a number of new games per hour.
 - Pictures are shrunk in the browser and checked by their first bytes on the server.
 - Countdowns use the server's clock (`clock:read`): clocks on phones differ.
 - `/api/health` is 200 only when both PostgreSQL and Redis answer.
@@ -60,4 +64,5 @@ browser ──HTTP──────▶ Next.js   apps/web   :3200
 | `npm run lint`         | Lint and types                                                           |
 | `npm test`             | Unit tests                                                               |
 | `npm run test:e2e`     | The API with real stores, then the site in a desktop and a phone browser |
+| `npm run load -- 100`  | A whole game with 100 virtual players against a running API              |
 | `npm run format:check` | Formatting                                                               |
