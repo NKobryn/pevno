@@ -12,7 +12,7 @@ In most quiz games the fastest finger wins. Here speed gives nothing: after ever
 
 The numbers make honesty the best strategy: "I think so" pays off from a 50% chance of being right, "for sure" from about 78%.
 
-> **Status:** you can write quizzes and gather players in a lobby. The live game itself comes next.
+> **Status:** quizzes, the lobby and the live game work. The knowledge map and the public launch come next.
 
 ## Run it
 
@@ -44,9 +44,13 @@ browser ──HTTP──────▶ Next.js   apps/web   :3200
 - Authors can start as guests; when they sign in, their quizzes move to the account. The session token stays in an `httpOnly` cookie, and the database keeps only its hash.
 - A game takes a copy of the quiz, so editing it changes nothing for those who play. Games live in Redis and disappear by themselves after six hours.
 - A player gets a secret key, kept by the phone. After sleep or a lost network the same player comes back instead of a new one. Who is online is never stored: open connections are the only truth.
+- The timer, the last answer and the host's click may all end a question at once. A Lua script in Redis checks and changes the turn in one step, so only the first one does.
+- Points are never stored, only counted from the answers (`scoring.ts`), so nothing can be added twice.
+- The right answer does not reach a phone before the question is over.
+- Every message carries the whole screen: whoever missed one is right again after the next.
 - Two equal names at the same moment: `HSETNX` lets in only the first.
 - Pictures are shrunk in the browser and checked by their first bytes on the server.
-- Countdowns will use the server's clock (`clock:read`): clocks on phones differ.
+- Countdowns use the server's clock (`clock:read`): clocks on phones differ.
 - `/api/health` is 200 only when both PostgreSQL and Redis answer.
 
 ## Checks
