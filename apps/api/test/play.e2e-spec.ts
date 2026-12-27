@@ -192,8 +192,9 @@ describe('The game (e2e)', () => {
     expect(await answer(1, 0)).toEqual(late);
 
     const both = await Promise.all([answer(0, 0), answer(0, 1)]);
-    expect(both.filter(({ ok }) => ok)).toHaveLength(1);
-    expect(both).toContainEqual({ ok: false, error: 'answered' });
+    // Only the first one counts, and a repeated request is told which it was.
+    expect(both[0]).toMatchObject({ ok: true, mine: { stake: 'sure' } });
+    expect(both[1]).toEqual(both[0]);
 
     await socket.emitWithAck('host:next', { phase: 'question', index: 0 });
     expect(await answer(0, 1)).toEqual(late);

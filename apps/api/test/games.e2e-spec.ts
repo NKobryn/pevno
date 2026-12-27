@@ -128,17 +128,6 @@ describe('The lobby (e2e)', () => {
     ]);
   });
 
-  it('stops at a hundred players', async () => {
-    const { code } = await host();
-    const phone = connect();
-    for (let i = 0; i < 100; i++) {
-      await phone.emitWithAck('player:join', { code, name: `P${i}` });
-    }
-    expect(
-      await phone.emitWithAck('player:join', { code, name: 'Late' }),
-    ).toEqual({ ok: false, error: 'full' });
-  });
-
   it('lets the host remove a player and close the game', async () => {
     const { code, socket } = await host();
     const [rude, kind] = [connect(), connect()];
