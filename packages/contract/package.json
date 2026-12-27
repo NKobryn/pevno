@@ -2,6 +2,15 @@
   "name": "@pevno/contract",
   "version": "0.0.1",
   "private": true,
-  "description": "Types of the live events, shared by the API and the web app",
-  "types": "./index.d.ts"
+  "description": "What the API and the web app must agree on: live events and quiz rules",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    },
+    "./quiz": {
+      "types": "./quiz.d.ts",
+      "default": "./quiz.js"
+    }
+  }
 }
