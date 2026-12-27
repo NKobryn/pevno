@@ -6,8 +6,14 @@ describe('isRightAnswer', () => {
     expect(isRightAnswer({ right: 2 }, 1)).toBe(false);
   });
 
-  it.todo('accepts the first option, whose index is 0');
-  it.todo('counts silence (null) as wrong');
+  it('accepts the first option, whose index is 0', () => {
+    expect(isRightAnswer({ right: 0 }, 0)).toBe(true);
+  });
+
+  it('counts silence (null) as wrong', () => {
+    expect(isRightAnswer({ right: 0 }, null)).toBe(false);
+    expect(isRightAnswer({ right: null }, null)).toBe(false);
+  });
 });
 
 describe('pointsFor', () => {
@@ -16,8 +22,13 @@ describe('pointsFor', () => {
     expect(pointsFor('sure', true)).toBe(100);
   });
 
-  it.todo('takes 100 points for a confident mistake');
-  it.todo('gives 0 to a player who did not answer');
+  it('takes 100 points for a confident mistake', () => {
+    expect(pointsFor('sure', false)).toBe(-100);
+  });
+
+  it('gives 0 to a player who did not answer', () => {
+    expect(pointsFor(null, false)).toBe(0);
+  });
 });
 
 describe('rank', () => {
@@ -32,6 +43,14 @@ describe('rank', () => {
     ]);
   });
 
-  it.todo('shares a place between equal points: 1, 2, 2, 4');
-  it.todo('does not change the given array');
+  it('shares a place between equal points: 1, 2, 2, 4', () => {
+    const players = [0, 50, 100, 50].map((points) => ({ points }));
+    expect(rank(players).map(({ place }) => place)).toEqual([1, 2, 2, 4]);
+  });
+
+  it('does not change the given array', () => {
+    const players = [{ points: 0 }, { points: 100 }];
+    rank(players);
+    expect(players).toEqual([{ points: 0 }, { points: 100 }]);
+  });
 });
