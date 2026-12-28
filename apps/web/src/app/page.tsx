@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Chip } from '@/components/chip';
 import { Connection } from '@/components/connection';
-import { DemoButton } from '@/components/demo-button';
 import { Logo } from '@/components/logo';
 import { KnowledgeMap } from '@/components/results/knowledge-map';
 import { TryIt } from '@/components/try-it';
@@ -12,12 +11,17 @@ export default function HomePage() {
     <>
       <header className="container-page flex items-center justify-between gap-4 py-6">
         <Logo />
-        <Link
-          href="/quizzes"
-          className="font-semibold underline-offset-4 hover:underline"
-        >
-          Мої вікторини
-        </Link>
+        <nav className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2">
+          <Link
+            href="/quizzes"
+            className="font-semibold underline-offset-4 hover:underline"
+          >
+            Мої вікторини
+          </Link>
+          <Link href="/login" className="btn-line">
+            Увійти в акаунт
+          </Link>
+        </nav>
       </header>
 
       <main>
@@ -32,9 +36,11 @@ export default function HomePage() {
               виграш або втрата.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <DemoButton />
+              <Link href="/quizzes" className="btn-main min-h-14 px-7 text-lg">
+                Створити вікторину
+              </Link>
               <Link href="/play" className="btn-line min-h-14 px-7 text-lg">
-                Увійти в гру
+                Маю код гри
               </Link>
             </div>
           </div>

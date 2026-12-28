@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       <main className="container-page flex justify-center pt-6 pb-20 sm:pt-12">
         <div className="w-full max-w-md card p-6 sm:p-9">
           <h1 className="text-2xl font-bold sm:text-3xl">
-            {user ? 'Збережи свої вікторини' : 'Склади свою вікторину'}
+            {user ? 'Збережи свої вікторини' : 'Увійти в акаунт'}
           </h1>
           <p className="mt-3 text-ink-soft">
             {user
