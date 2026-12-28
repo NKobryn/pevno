@@ -6,7 +6,6 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { z } from 'zod';
-import { botAnswer, botDelay } from './bots.js';
 import { PlayService } from './play.service.js';
 import { ResultsService } from '../results/results.service.js';
 import { Presence } from './presence.js';
@@ -41,8 +40,6 @@ export class PlayGateway implements OnModuleDestroy {
   /** One per game. The end time is in Redis, so a lost timer can be set anew. */
   private readonly timers = new Map<string, NodeJS.Timeout>();
 
-  private readonly botTimers = new Set<NodeJS.Timeout>();
-
   @WebSocketServer()
   private readonly server!: GameServer;
 
@@ -54,7 +51,6 @@ export class PlayGateway implements OnModuleDestroy {
 
   onModuleDestroy() {
     this.timers.forEach((timer) => clearTimeout(timer));
-    this.botTimers.forEach((timer) => clearTimeout(timer));
   }
 
   @Subscribe('host:next')
@@ -65,18 +61,6 @@ export class PlayGateway implements OnModuleDestroy {
     const code = hostedBy(socket);
     const { data } = turnBody.safeParse(body);
     if (code && data) await this.move(code, data);
-    return true;
-  }
-
-  @Subscribe('player:next')
-  async nextAlone(
-    @ConnectedSocket() socket: GameSocket,
-    @MessageBody() body: unknown,
-  ) {
-    const { seat } = socket.data;
-    const { data } = turnBody.safeParse(body);
-    const snapshot = seat?.playerId && (await this.play.getSnapshot(seat.code));
-    if (data && snapshot && snapshot.isDemo) await this.move(seat.code, data);
     return true;
   }
 
@@ -138,7 +122,7 @@ export class PlayGateway implements OnModuleDestroy {
   /** Only the one who moved the game gets here, so it is saved once. */
   private async save(code: string) {
     const snapshot = await this.play.getSnapshot(code);
-    if (!snapshot || snapshot.isDemo || snapshot.players.length === 0) return;
+    if (!snapshot || snapshot.players.length === 0) return;
     const { ownerId, title } = snapshot;
     await this.results
       .save(ownerId, title, reportOf(snapshot))
@@ -160,29 +144,6 @@ export class PlayGateway implements OnModuleDestroy {
       Math.max(0, turn.endsAt - Date.now()) + GRACE_MS,
     );
     this.timers.set(code, timer);
-    this.askBots(code, turn.index).catch((error: unknown) =>
-      // People can play without them.
-      this.logger.warn(`Bots are silent: ${String(error)}`),
-    );
-  }
-
-  private async askBots(code: string, index: number) {
-    const snapshot = await this.play.getSnapshot(code);
-    if (!snapshot) return;
-    const question = snapshot.questions[index];
-    for (const { id, isBot } of snapshot.players) {
-      if (!isBot) continue;
-      const timer = setTimeout(() => {
-        this.botTimers.delete(timer);
-        this.play
-          .answer(code, id, index, botAnswer(question))
-          .then(({ ok }) => (ok ? this.checkWaiting(code) : undefined))
-          .catch((error: unknown) =>
-            this.logger.warn(`A bot could not answer: ${String(error)}`),
-          );
-      }, botDelay(question));
-      this.botTimers.add(timer);
-    }
   }
 
   /** Ends the question early if everyone who is here has answered. */
@@ -190,9 +151,8 @@ export class PlayGateway implements OnModuleDestroy {
     const snapshot = await this.play.getSnapshot(code);
     if (snapshot?.turn.phase !== 'question') return;
     const { turn, players, answerOf } = snapshot;
-    const here = players.filter(
-      ({ id, isBot }) =>
-        isBot || this.presence.isHere(this.server, playerRoom(code, id)),
+    const here = players.filter(({ id }) =>
+      this.presence.isHere(this.server, playerRoom(code, id)),
     );
     // If everyone has disappeared, the timer gives them time to return.
     if (here.length > 0 && here.every(({ id }) => answerOf(turn.index, id))) {

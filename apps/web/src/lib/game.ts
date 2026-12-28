@@ -25,11 +25,7 @@ export const getRunningGame = async (token: string) =>
 
 /** What a player sees before joining; null when there is no such game. */
 export const getGame = (code: string) =>
-  orNull(
-    api<{ title: string; isDemo: boolean }>(
-      `/games/${encodeURIComponent(code)}`,
-    ),
-  );
+  orNull(api<{ title: string }>(`/games/${encodeURIComponent(code)}`));
 
 export const getHostedGame = (code: string, token: string) =>
   orNull(

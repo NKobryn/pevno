@@ -19,12 +19,7 @@ export default async function GamePage({ params }: PageProps<'/play/[code]'>) {
         <Logo />
       </header>
       <main className="container-page flex justify-center pt-4 pb-20 sm:pt-12">
-        <PlayerRoom
-          key={code}
-          code={code}
-          title={game.title || UNTITLED}
-          isDemo={game.isDemo}
-        />
+        <PlayerRoom key={code} code={code} title={game.title || UNTITLED} />
       </main>
     </>
   );

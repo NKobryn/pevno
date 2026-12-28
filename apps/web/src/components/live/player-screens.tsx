@@ -125,14 +125,7 @@ export function PlayerQuestion({
 
 const placeOf = ({ place, players }: MyScore) => `${place} місце з ${players}`;
 
-export function PlayerReveal({
-  state,
-  onNext,
-}: {
-  state: StateOf<'reveal'>;
-  /** Only in a game with bots: otherwise the host decides. */
-  onNext?: () => void;
-}) {
+export function PlayerReveal({ state }: { state: StateOf<'reveal'> }) {
   const { question, right, explanation, mine, isRight, gained, score } = state;
   const outcome = mine && OUTCOMES[outcomeOf(mine.stake, isRight)];
   return (
@@ -169,17 +162,6 @@ export function PlayerReveal({
         </span>{' '}
         {pointsWord(score.points)}, {placeOf(score)}
       </p>
-      {onNext && (
-        <button
-          type="button"
-          onClick={onNext}
-          className="mx-auto mt-6 btn-main flex min-h-14 px-8 text-lg"
-        >
-          {state.index + 1 < state.total
-            ? 'Наступне питання'
-            : 'Показати підсумки'}
-        </button>
-      )}
     </div>
   );
 }

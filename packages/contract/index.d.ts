@@ -178,11 +178,6 @@ export interface ClientToServerEvents {
     answer: Answer & { index: number },
     reply: (result: Result<{ mine: Answer }, 'too-late'>) => void,
   ) => void;
-  /** Like `host:next`, for a game with bots: there the player is alone. */
-  'player:next': (
-    from: { phase: Phase; index: number },
-    reply: (done: true) => void,
-  ) => void;
   'player:leave': (reply: (done: true) => void) => void;
 }
 

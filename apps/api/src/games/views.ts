@@ -22,8 +22,6 @@ export interface Turn {
 export interface Snapshot {
   ownerId: string;
   title: string;
-  /** With bots instead of people. */
-  isDemo: boolean;
   turn: Turn;
   questions: Question[];
   players: Player[];

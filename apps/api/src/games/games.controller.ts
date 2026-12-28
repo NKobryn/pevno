@@ -20,12 +20,6 @@ export class GamesController {
     return this.games.create(user.id, quizId);
   }
 
-  @Post('demo')
-  @UseGuards(SessionGuard)
-  createDemo(@CurrentUser() user: UserView) {
-    return this.games.createDemo(user.id);
-  }
-
   @Get('running')
   @UseGuards(SessionGuard)
   async getRunning(@CurrentUser() user: UserView) {

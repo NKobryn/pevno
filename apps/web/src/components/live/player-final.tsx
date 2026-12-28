@@ -45,12 +45,10 @@ export function PlayerFinal({
   score,
   name,
   review,
-  isDemo,
 }: {
   score: MyScore;
   name: string;
   review: ReviewedQuestion[];
-  isDemo: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -102,21 +100,9 @@ export function PlayerFinal({
         )}
       </section>
 
-      {isDemo ? (
-        <div className="mt-12">
-          <p className="text-lg text-mist">
-            Зі своєю групою питання показуєш на великому екрані, а всі
-            відповідають зі своїх телефонів.
-          </p>
-          <Link href="/quizzes" className="mt-5 btn-main w-full">
-            Створити свою вікторину
-          </Link>
-        </div>
-      ) : (
-        <Link href="/play" className="mt-12 btn-line w-full">
-          Увійти в іншу гру
-        </Link>
-      )}
+      <Link href="/play" className="mt-12 btn-line w-full">
+        Увійти в іншу гру
+      </Link>
     </div>
   );
 }

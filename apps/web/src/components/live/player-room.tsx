@@ -4,7 +4,7 @@ import type { Answer, JoinFailure, PlayerState } from '@pevno/contract';
 import { LIMITS } from '@pevno/contract/quiz';
 import Link from 'next/link';
 import { useEffect, useEffectEvent, useState, useTransition } from 'react';
-import { ask, askSeated, socket } from '@/lib/socket';
+import { ask, socket } from '@/lib/socket';
 import { useLive } from '@/lib/use-live';
 import { Chip } from '../chip';
 import { PlayerFinal } from './player-final';
@@ -21,16 +21,7 @@ const FAILURES: Record<JoinFailure | 'offline', string> = {
 type Phase = 'loading' | 'form' | 'joined' | 'removed' | 'closed';
 
 /** A player's phone: joining, coming back and the screens of the game. */
-export function PlayerRoom({
-  code,
-  title,
-  isDemo,
-}: {
-  code: string;
-  title: string;
-  /** With bots: there is no host, so the player leads the game. */
-  isDemo: boolean;
-}) {
+export function PlayerRoom({ code, title }: { code: string; title: string }) {
   // Kept by the browser: scanning the QR again must not create a second player.
   const storageKey = `pevno:${code}`;
   const [phase, setPhase] = useState<Phase>('loading');
@@ -86,13 +77,6 @@ export function PlayerRoom({
         : current,
     );
 
-  const next = (from: PlayerState) =>
-    // If the answer gets lost, the button is still there to press again.
-    askSeated('player:next', {
-      phase: from.phase,
-      index: 'index' in from ? from.index : 0,
-    }).catch(() => undefined);
-
   const join = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     startTransition(async () => {
@@ -108,7 +92,6 @@ export function PlayerRoom({
         setGame(result.state);
         setIsHostHere(result.isHostHere);
         setPhase('joined');
-        if (isDemo) await next(result.state);
       } catch {
         setError(FAILURES.offline);
       }
@@ -123,7 +106,7 @@ export function PlayerRoom({
 
   const trouble = !isOnline
     ? 'Зв’язок зник. Повертаю тебе в гру…'
-    : !isHostHere && !isDemo
+    : !isHostHere
       ? 'Ведучий не на зв’язку. Не закривай сторінку: гра чекає на нього.'
       : '';
 
@@ -176,19 +159,9 @@ export function PlayerRoom({
             onAnswered={keepAnswer}
           />
         )}
-        {game.phase === 'reveal' && (
-          <PlayerReveal
-            state={game}
-            onNext={isDemo ? () => void next(game) : undefined}
-          />
-        )}
+        {game.phase === 'reveal' && <PlayerReveal state={game} />}
         {game.phase === 'finished' && (
-          <PlayerFinal
-            score={game.score}
-            review={game.review}
-            name={name}
-            isDemo={isDemo}
-          />
+          <PlayerFinal score={game.score} review={game.review} name={name} />
         )}
       </div>
     );
@@ -200,20 +173,8 @@ export function PlayerRoom({
         <Chip stake="think" className="size-28 animate-deal" />
         <h1 className="mt-6 text-3xl font-bold wrap-anywhere">{name}</h1>
         <p role="status" className="mt-3 text-lg text-mist">
-          {trouble ||
-            (isDemo
-              ? 'Суперники вже тут: шість ботів.'
-              : 'Тебе вже видно на екрані ведучого. Чекаємо на початок.')}
+          {trouble || 'Тебе вже видно на екрані ведучого. Чекаємо на початок.'}
         </p>
-        {isDemo && (
-          <button
-            type="button"
-            onClick={() => void next(game)}
-            className="mt-8 btn-main min-h-14 px-8 text-lg"
-          >
-            Почати гру
-          </button>
-        )}
         <button type="button" onClick={leave} className="mt-10 btn-line">
           Вийти або змінити ім’я
         </button>
@@ -224,11 +185,6 @@ export function PlayerRoom({
   return (
     <form onSubmit={join} className="w-full max-w-md card p-6 sm:p-9">
       <h1 className="text-2xl font-bold wrap-anywhere sm:text-3xl">{title}</h1>
-      {isDemo && (
-        <p className="mt-3">
-          Ти граєш проти шести ботів. Відповідай і став на свою впевненість.
-        </p>
-      )}
       <label className="mt-6 block">
         <span className="font-semibold">Як тебе звати?</span>
         <input
@@ -253,7 +209,7 @@ export function PlayerRoom({
         disabled={isPending}
         className="mt-6 btn-main min-h-14 w-full text-lg"
       >
-        {isPending ? 'Заходжу…' : isDemo ? 'Почати гру' : 'Увійти в гру'}
+        {isPending ? 'Заходжу…' : 'Увійти в гру'}
       </button>
     </form>
   );

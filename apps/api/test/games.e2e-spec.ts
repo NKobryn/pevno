@@ -160,7 +160,7 @@ describe('The lobby (e2e)', () => {
     const { body } = await request(app.getHttpServer()).get(
       `/api/games/${code}`,
     );
-    expect(body).toEqual({ title: 'Здається, знаю', isDemo: false });
+    expect(body).toEqual({ title: 'Здається, знаю' });
     const socket = connect();
     for (const key of ['', 'x']) {
       expect(await socket.emitWithAck('host:open', { code, key })).toEqual({

@@ -54,7 +54,6 @@ describe('Reliability (e2e)', { timeout: 20_000 }, () => {
       .expect(200);
     return {
       get: (path: string) => server.get(`/api${path}`).set(auth),
-      demo: () => server.post('/api/games/demo').set(auth),
       start: () =>
         server.post('/api/games').set(auth).send({ quizId: quiz.id }),
     };
@@ -222,31 +221,6 @@ describe('Reliability (e2e)', { timeout: 20_000 }, () => {
       .get(RedisService)
       .client.hSet(gameKey(code), { phase: 'finished' });
     await expect(join(code, 'Late')).rejects.toThrow('no-game');
-  });
-
-  it('plays a demo with bots, led by the only player', async () => {
-    const user = await signIn();
-    const { body: demo } = await user.demo().expect(201);
-    const code: string = demo.code;
-    const { body } = await user.get(`/games/${code}`);
-    expect(body).toMatchObject({ isDemo: true });
-
-    const { socket } = await join(code, 'Ann');
-    const revealed = reveal(socket);
-    const started = Date.now();
-    await socket.emitWithAck('player:next', { phase: 'lobby', index: 0 });
-    const answer = { index: 0, option: 1, stake: 'sure' } as const;
-    await socket.emitWithAck('player:answer', answer);
-    await revealed;
-    expect(Date.now() - started).toBeLessThan(10_000); // the timer is 20 s
-  });
-
-  it('does not let players lead an ordinary game', async () => {
-    const { code } = await host();
-    const { socket, key } = await join(code, 'Ann');
-    await socket.emitWithAck('player:next', { phase: 'lobby', index: 0 });
-    const back = await socket.emitWithAck('player:resume', { code, key });
-    expect(back).toMatchObject({ state: { phase: 'lobby' } });
   });
 
   it('cuts off a flood of events and of games', async () => {
