@@ -69,7 +69,8 @@ describe('The game (e2e)', () => {
     const socket = connect();
     const enter = { code, key: body.hostKey as string };
     await socket.emitWithAck('host:open', enter);
-    return { code, socket, enter };
+    const get = (path: string) => server.get(`/api${path}`).set(auth);
+    return { code, socket, enter, get };
   };
   const join = async (code: string, name: string) => {
     const socket = connect();
@@ -111,7 +112,7 @@ describe('The game (e2e)', () => {
   });
 
   it('goes from the lobby to the final table', async () => {
-    const { code, socket } = await host();
+    const { code, socket, get } = await host();
     const [ann, bob] = [await join(code, 'Ann'), await join(code, 'Bob')];
     expect(ann.state).toEqual({ phase: 'lobby' });
 
@@ -170,10 +171,29 @@ describe('The game (e2e)', () => {
 
     const final = playerSees(bob.socket, 'finished');
     await socket.emitWithAck('host:next', { phase: 'reveal', index: 1 });
-    expect((await final).score).toMatchObject({
-      points: points[1],
-      players: 2,
-    });
+    const { score, review } = await final;
+    expect(score).toMatchObject({ points: points[1], players: 2 });
+    expect(review).toMatchObject([
+      { right: 'b', mine: { option: 'a', outcome: 'illusion' } },
+      { right: 'c', mine: null },
+    ]);
+
+    // The host finds the game later, a stranger does not.
+    const results = (await get('/results')).body;
+    expect(results).toMatchObject([{ title: 'Test', playerCount: 2 }]);
+    const path = `/results/${results[0].id}`;
+    expect((await get(path)).body.report.questions).toMatchObject([
+      { outcomes: { known: 1, illusion: 1 }, silent: 0 },
+      { silent: 2 },
+    ]);
+    const stranger = await host();
+    expect((await stranger.get(path)).status).toBe(404);
+
+    // Closing a finished game leaves the map on the phones.
+    await socket.emitWithAck('host:close');
+    const { key } = bob;
+    const again = await connect().emitWithAck('player:resume', { code, key });
+    expect(again).toMatchObject({ ok: true, state: { phase: 'finished' } });
   });
 
   it('takes one answer, in time, to a question that exists', async () => {
