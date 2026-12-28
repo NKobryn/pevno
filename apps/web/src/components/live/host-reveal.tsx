@@ -57,20 +57,22 @@ export function HostReveal({
                   </span>
                 </p>
                 <div className="mt-2 flex h-5 overflow-hidden rounded-full bg-ink/8">
-                  {STAKES.map(
-                    ({ id, label }) =>
-                      votes[i][id] > 0 && (
-                        <span
-                          key={id}
-                          className={COLORS[id]}
-                          style={{ width: `${(votes[i][id] / most) * 100}%` }}
-                        >
-                          <span className="sr-only">
-                            {label}: {votes[i][id]}.
+                  <div className="flex w-full origin-left animate-grow">
+                    {STAKES.map(
+                      ({ id, label }) =>
+                        votes[i][id] > 0 && (
+                          <span
+                            key={id}
+                            className={COLORS[id]}
+                            style={{ width: `${(votes[i][id] / most) * 100}%` }}
+                          >
+                            <span className="sr-only">
+                              {label}: {votes[i][id]}.
+                            </span>
                           </span>
-                        </span>
-                      ),
-                  )}
+                        ),
+                    )}
+                  </div>
                 </div>
               </li>
             ))}

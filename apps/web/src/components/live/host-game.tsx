@@ -7,10 +7,12 @@ import { HOME } from '@/lib/account';
 import { ask, socket } from '@/lib/socket';
 import { useLive } from '@/lib/use-live';
 import { Logo } from '../logo';
+import { GroupReport } from '../results/group-report';
+import { FallingChips } from './falling-chips';
 import { HostLobby, type LobbyInfo } from './host-lobby';
 import { HostQuestion } from './host-question';
 import { HostReveal } from './host-reveal';
-import { StandingsTable } from './standings-table';
+import { Podium, PODIUM_TIME } from './podium';
 
 /** Keeps the host connected and shows the screen the server asks for. */
 export function HostGame({
@@ -132,9 +134,11 @@ export function HostGame({
             <h1 className="text-3xl font-bold wrap-anywhere sm:text-5xl">
               Підсумки: {title}
             </h1>
-            <div className="mt-8 max-w-2xl card p-5 sm:p-8">
-              <StandingsTable standings={state.standings} />
+            <div className="mt-10 mb-16">
+              <Podium standings={state.standings} />
             </div>
+            <GroupReport report={state} />
+            <FallingChips after={PODIUM_TIME} />
           </>
         )}
       </main>
