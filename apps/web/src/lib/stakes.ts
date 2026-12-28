@@ -1,4 +1,9 @@
-import { STAKES as POINTS, type StakeId } from '@pevno/contract/stakes';
+import {
+  type Outcome,
+  outcomeOf,
+  STAKES as POINTS,
+  type StakeId,
+} from '@pevno/contract/stakes';
 
 /** How sure a player says they are. The bigger the claim, the bigger the risk. */
 export const STAKES = [
@@ -7,7 +12,8 @@ export const STAKES = [
   { id: 'sure', label: 'Точно знаю', ...POINTS.sure },
 ] satisfies { id: StakeId; label: string; right: number; wrong: number }[];
 
-export type { StakeId };
+export { outcomeOf };
+export type { Outcome, StakeId };
 
 export const OUTCOMES = {
   known: {
@@ -26,15 +32,7 @@ export const OUTCOMES = {
     title: 'Хибна певність',
     text: 'Здавалося, що знаєш, а виявилося ні. Найцінніша знахідка гри.',
   },
-} as const;
-
-export type Outcome = keyof typeof OUTCOMES;
-
-/** Which square of the knowledge map an answer falls into. */
-export function outcomeOf(stake: StakeId, isRight: boolean): Outcome {
-  if (stake === 'guess') return isRight ? 'lucky' : 'gap';
-  return isRight ? 'known' : 'illusion';
-}
+} satisfies Record<Outcome, { title: string; text: string }>;
 
 /** 80 → "+80", -30 → "−30" with a real minus. */
 export function signed(points: number): string {

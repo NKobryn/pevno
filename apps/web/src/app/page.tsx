@@ -2,16 +2,9 @@ import Link from 'next/link';
 import { Chip } from '@/components/chip';
 import { Connection } from '@/components/connection';
 import { Logo } from '@/components/logo';
+import { KnowledgeMap } from '@/components/results/knowledge-map';
 import { TryIt } from '@/components/try-it';
-import { type Outcome, OUTCOMES, signed, STAKES } from '@/lib/stakes';
-
-/** The map: sure on top, not sure below; right on the left, wrong on the right. */
-const MAP: { id: Outcome; look: string }[] = [
-  { id: 'known', look: 'bg-paper text-ink' },
-  { id: 'illusion', look: 'bg-sure text-ink' },
-  { id: 'lucky', look: 'bg-guess text-ink' },
-  { id: 'gap', look: 'bg-felt text-paper' },
-];
+import { signed, STAKES } from '@/lib/stakes';
 
 export default function HomePage() {
   return (
@@ -80,16 +73,9 @@ export default function HomePage() {
           <p className="mt-4 max-w-xl text-lg text-mist">
             Кожна відповідь потрапляє в одну з чотирьох клітинок.
           </p>
-          <ul className="mt-10 grid overflow-hidden rounded-3xl border-2 border-felt-line sm:grid-cols-2">
-            {MAP.map(({ id, look }) => (
-              <li key={id} className={`p-6 sm:p-9 ${look}`}>
-                <h3 className="font-display text-xl font-semibold sm:text-2xl">
-                  {OUTCOMES[id].title}
-                </h3>
-                <p className="mt-2 max-w-sm">{OUTCOMES[id].text}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-10">
+            <KnowledgeMap />
+          </div>
         </section>
       </main>
 

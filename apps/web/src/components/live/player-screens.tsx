@@ -161,24 +161,3 @@ export function PlayerReveal({ state }: { state: StateOf<'reveal'> }) {
     </div>
   );
 }
-
-export function PlayerFinal({ score, name }: { score: MyScore; name: string }) {
-  return (
-    <section className="flex w-full max-w-md flex-col items-center text-center">
-      <Chip
-        stake={score.place === 1 ? 'think' : 'guess'}
-        className="size-28 animate-deal"
-      />
-      <h1
-        ref={focus}
-        tabIndex={-1}
-        className="mt-6 text-3xl font-bold wrap-anywhere outline-none"
-      >
-        {name}, {score.place === 1 ? 'перемога!' : placeOf(score)}
-      </h1>
-      <p className="mt-4 text-xl text-mist">
-        {signed(score.points)} {pointsWord(score.points)}
-      </p>
-    </section>
-  );
-}

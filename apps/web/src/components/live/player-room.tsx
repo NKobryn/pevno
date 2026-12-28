@@ -7,7 +7,8 @@ import { useEffect, useEffectEvent, useState, useTransition } from 'react';
 import { ask, socket } from '@/lib/socket';
 import { useLive } from '@/lib/use-live';
 import { Chip } from '../chip';
-import { PlayerFinal, PlayerQuestion, PlayerReveal } from './player-screens';
+import { PlayerFinal } from './player-final';
+import { PlayerQuestion, PlayerReveal } from './player-screens';
 
 const FAILURES: Record<JoinFailure | 'offline', string> = {
   'no-game': 'Цю гру вже закінчено.',
@@ -50,8 +51,6 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
 
   const leaveFor = useEffectEvent((next: Phase) => {
     localStorage.removeItem(storageKey);
-    // The result stays on the phone when the host closes a finished game.
-    if (next === 'closed' && game.phase === 'finished') return;
     setPhase(next);
   });
 
@@ -162,7 +161,7 @@ export function PlayerRoom({ code, title }: { code: string; title: string }) {
         )}
         {game.phase === 'reveal' && <PlayerReveal state={game} />}
         {game.phase === 'finished' && (
-          <PlayerFinal score={game.score} name={name} />
+          <PlayerFinal score={game.score} review={game.review} name={name} />
         )}
       </div>
     );

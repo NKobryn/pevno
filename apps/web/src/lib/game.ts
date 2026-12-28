@@ -5,7 +5,7 @@ const isMissing = (error: unknown) =>
   // 400: it does not even look like a code.
   error instanceof ApiError && [400, 404].includes(error.status);
 
-async function orNull<T>(request: Promise<T>): Promise<T | null> {
+export async function orNull<T>(request: Promise<T>): Promise<T | null> {
   try {
     return await request;
   } catch (error) {
