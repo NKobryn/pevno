@@ -27,6 +27,7 @@ model User {
   sessions   Session[]
   quizzes    Quiz[]
   images     Image[]
+  results    GameResult[]
 
   @@map("users")
 }
@@ -106,4 +107,21 @@ model Image {
 
   @@index([ownerId])
   @@map("images")
+}
+
+/// What is left of a finished game. Does not depend on the quiz: it may be
+/// changed or deleted later, but the game was played as it was.
+model GameResult {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  ownerId     String   @map("owner_id") @db.Uuid
+  title       String
+  playerCount Int      @map("player_count")
+  /// GameReport from the contract. Always read as a whole, so one column.
+  report      Json
+  finishedAt  DateTime @default(now()) @map("finished_at") @db.Timestamptz(3)
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, finishedAt])
+  @@map("game_results")
 }

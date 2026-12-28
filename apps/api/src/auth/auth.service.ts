@@ -95,6 +95,7 @@ export class AuthService {
         await this.prisma.$transaction([
           this.prisma.quiz.updateMany(move),
           this.prisma.image.updateMany(move),
+          this.prisma.gameResult.updateMany(move),
           this.prisma.user.delete({ where: { id: guestId } }),
         ]);
       }

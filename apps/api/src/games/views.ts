@@ -9,6 +9,7 @@ import type {
 import type { Question } from '@pevno/contract/quiz';
 import type { StakeId } from '@pevno/contract/stakes';
 import type { Player } from './games.service.js';
+import { reportOf, reviewOf } from './report.js';
 import { isRightAnswer, pointsFor, rank } from './scoring.js';
 
 export interface Turn {
@@ -19,6 +20,8 @@ export interface Turn {
 
 /** Everything about one game at one moment. */
 export interface Snapshot {
+  ownerId: string;
+  title: string;
   turn: Turn;
   questions: Question[];
   players: Player[];
@@ -33,7 +36,7 @@ const open = ({ text, options, seconds, imageId }: Question): OpenQuestion => ({
   imageId,
 });
 
-function resultOf(
+export function resultOf(
   { questions, answerOf }: Snapshot,
   index: number,
   id: string,
@@ -90,7 +93,7 @@ export function hostView(snapshot: Snapshot): HostState {
   const { phase, index, endsAt } = turn;
   if (phase === 'lobby') return { phase };
   if (phase === 'finished') {
-    return { phase, standings: standingsOf(snapshot) };
+    return { phase, ...reportOf(snapshot) };
   }
 
   const answers = players.flatMap(({ id }) => answerOf(index, id) ?? []);
@@ -130,7 +133,9 @@ export function playerView(
     place: me?.place ?? standings.length,
     players: standings.length,
   };
-  if (phase === 'finished') return { phase, score };
+  if (phase === 'finished') {
+    return { phase, score, review: reviewOf(snapshot, id) };
+  }
   const { answer, isRight, points } = resultOf(snapshot, index, id);
   return {
     phase,

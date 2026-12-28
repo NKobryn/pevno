@@ -1,4 +1,4 @@
-import type { StakeId } from './stakes.js';
+import type { Outcome, StakeId } from './stakes.js';
 
 /**
  * What the API and the web app say to each other over the WebSocket. Only
@@ -40,6 +40,41 @@ export interface Standing {
   place: number;
 }
 
+/** One question for the whole group. */
+export interface QuestionReport {
+  text: string;
+  /** The right answer in words. */
+  right: string;
+  /** How many players landed in each square of the map. */
+  outcomes: Record<Outcome, number>;
+  silent: number;
+}
+
+/** What is left after a game. Saved in the database as it is. */
+export interface GameReport {
+  standings: Standing[];
+  questions: QuestionReport[];
+  /** How often each stake was right: do they know when they know? */
+  stakes: Record<StakeId, { right: number; total: number }>;
+}
+
+/** One question for the player who has answered it. */
+export interface ReviewedQuestion {
+  text: string;
+  right: string;
+  explanation: string;
+  /** Null if there was no answer. */
+  mine: { option: string; stake: StakeId; outcome: Outcome } | null;
+}
+
+/** A finished game in the host's list. */
+export interface ResultSummary {
+  id: string;
+  title: string;
+  playerCount: number;
+  finishedAt: string;
+}
+
 interface Round {
   /** From 0. */
   index: number;
@@ -69,7 +104,7 @@ export type HostState =
       votes: Record<StakeId, number>[];
       standings: Standing[];
     })
-  | { phase: 'finished'; standings: Standing[] };
+  | ({ phase: 'finished' } & GameReport);
 
 export interface MyScore {
   points: number;
@@ -86,7 +121,7 @@ export type PlayerState =
       gained: number;
       score: MyScore;
     })
-  | { phase: 'finished'; score: MyScore };
+  | { phase: 'finished'; score: MyScore; review: ReviewedQuestion[] };
 
 export type Phase = HostState['phase'];
 

@@ -82,7 +82,8 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
   @Subscribe('host:close')
   async close(@ConnectedSocket() socket: GameSocket) {
     const code = hostedBy(socket);
-    if (code) {
+    // After the final the phones keep their maps until the game expires.
+    if (code && !(await this.games.isFinished(code))) {
       this.play.stopTimer(code);
       await this.games.close(code);
       const everyone = this.server.in(gameRoom(code));

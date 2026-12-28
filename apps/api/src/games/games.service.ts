@@ -158,6 +158,11 @@ export class GamesService {
     return hostKey !== null && isSame(hostKey, key);
   }
 
+  async isFinished(code: string): Promise<boolean> {
+    const phase = await this.redis.client.hGet(gameKey(code), 'phase');
+    return phase === 'finished';
+  }
+
   async join(
     code: string,
     rawName: string,

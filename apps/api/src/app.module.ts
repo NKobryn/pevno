@@ -9,6 +9,7 @@ import { ImagesModule } from './images/images.module.js';
 import { LiveModule } from './live/live.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { QuizzesModule } from './quizzes/quizzes.module.js';
+import { ResultsModule } from './results/results.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
 @Module({
@@ -26,6 +27,7 @@ import { RedisModule } from './redis/redis.module.js';
     QuizzesModule,
     ImagesModule,
     GamesModule,
+    ResultsModule,
     LiveModule,
   ],
   providers: [

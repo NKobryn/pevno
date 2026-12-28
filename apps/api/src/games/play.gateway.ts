@@ -7,7 +7,9 @@ import {
 } from '@nestjs/websockets';
 import { z } from 'zod';
 import { PlayService } from './play.service.js';
+import { ResultsService } from '../results/results.service.js';
 import { Presence } from './presence.js';
+import { reportOf } from './report.js';
 import {
   type GameServer,
   type GameSocket,
@@ -44,6 +46,7 @@ export class PlayGateway implements OnModuleDestroy {
   constructor(
     private readonly play: PlayService,
     private readonly presence: Presence,
+    private readonly results: ResultsService,
   ) {}
 
   onModuleDestroy() {
@@ -113,6 +116,20 @@ export class PlayGateway implements OnModuleDestroy {
     this.stopTimer(code);
     if (turn.phase === 'question') this.startTimer(code, turn);
     await this.tellEveryone(code);
+    if (turn.phase === 'finished') await this.save(code);
+  }
+
+  /** Only the one who moved the game gets here, so it is saved once. */
+  private async save(code: string) {
+    const snapshot = await this.play.getSnapshot(code);
+    if (!snapshot || snapshot.players.length === 0) return;
+    const { ownerId, title } = snapshot;
+    await this.results
+      .save(ownerId, title, reportOf(snapshot))
+      .catch((error: unknown) =>
+        // Everyone already sees the result, so the game is not spoiled.
+        this.logger.error(`Could not save a game: ${String(error)}`),
+      );
   }
 
   private startTimer(code: string, turn: Turn) {

@@ -48,6 +48,8 @@ export class PlayService {
     ]);
     if (!game.questions) return null;
     return {
+      ownerId: game.ownerId,
+      title: game.title,
       turn: {
         phase: game.phase as Phase,
         index: Number(game.index),

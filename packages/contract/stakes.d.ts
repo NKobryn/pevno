@@ -7,3 +7,9 @@ export type StakeId = 'guess' | 'think' | 'sure';
 export declare const STAKES: Readonly<
   Record<StakeId, { readonly right: number; readonly wrong: number }>
 >;
+
+/** A square of the knowledge map. */
+export type Outcome = 'known' | 'lucky' | 'gap' | 'illusion';
+
+/** Which square of the knowledge map an answer falls into. */
+export declare function outcomeOf(stake: StakeId, isRight: boolean): Outcome;
