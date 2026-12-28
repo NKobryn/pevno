@@ -16,9 +16,9 @@ The numbers make honesty the best strategy: "I think so" pays off from a 50% cha
 
 **Play it: <https://pevno.vercel.app>.** "Спробувати з ботами" starts a game with six bots, no account needed. The first visit after a break may take up to a minute while the free server wakes up.
 
-| After a question                                       | After the game                                             |
-| ------------------------------------------------------ | ---------------------------------------------------------- |
-| ![Answers, stakes and leaders](docs/images/answer.png) | ![The podium and the knowledge map](docs/images/final.png) |
+| After a question                                            | After the game                              |
+| ----------------------------------------------------------- | ------------------------------------------- |
+| ![Points, the right answer and why](docs/images/answer.png) | ![The knowledge map](docs/images/final.png) |
 
 ## Run it
 
