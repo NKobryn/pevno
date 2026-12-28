@@ -21,6 +21,14 @@ services:
       npm run db:deploy --workspace=api
     startCommand: npm run start:prod --workspace=api
     healthCheckPath: /api/health
+    # A change of the site or the README must not restart games being played.
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/**
+        - package.json
+        - package-lock.json
+        - render.yaml
     envVars:
       - key: NODE_VERSION
         value: '22'
