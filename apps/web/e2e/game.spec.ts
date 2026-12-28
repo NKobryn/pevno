@@ -60,8 +60,44 @@ test('a whole game, from the first question to the final table', async ({
   ]);
   await expect(ann.getByRole('heading', { name: 'перемога' })).toBeVisible();
 
-  // Closing the game leaves the result on the phones.
+  await expect(page.getByRole('list').getByText('Анна')).toBeVisible();
+
+  // Everyone gets their own map.
+  const map = bob.getByRole('region', { name: 'Твоя карта знань' });
+  await expect(map.getByRole('listitem').first()).toContainText('0Знання');
+  await expect(map).toContainText('1Хибна певність');
+  await expect(map).toContainText('правильно 0 з 1');
+  await expect(
+    bob
+      .getByRole('region', { name: 'Варто повторити' })
+      .getByRole('heading', { level: 3 }),
+  ).toHaveCount(2);
+
+  // Closing the game leaves the maps on the phones, even after a reload.
   await page.getByRole('button', { name: 'Закінчити' }).click();
   await expect(page).toHaveURL('/quizzes');
-  await expect(bob.getByText('2 місце з 2')).toBeVisible();
+  await bob.reload();
+  await expect(bob.getByRole('heading', { name: '2 місце' })).toBeVisible();
+
+  // The host finds the results later and can delete them.
+  await page.getByRole('link', { name: '2 гравці' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Карта знань групи' }),
+  ).toContainText('1Хибна певність');
+  await expect(
+    page
+      .getByRole('region', { name: 'З чого почати розбір' })
+      .getByRole('heading', { level: 3 })
+      .first(),
+  ).toBeVisible();
+  for (const screen of [page, bob]) {
+    const overflow = await screen.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+  await page.getByRole('button', { name: 'Видалити результати' }).click();
+  await page.getByRole('button', { name: 'Видалити', exact: true }).click();
+  await expect(page).toHaveURL('/quizzes');
+  await expect(page.getByText('Проведені ігри')).toBeHidden();
 });

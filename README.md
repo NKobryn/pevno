@@ -12,7 +12,7 @@ In most quiz games the fastest finger wins. Here speed gives nothing: after ever
 
 The numbers make honesty the best strategy: "I think so" pays off from a 50% chance of being right, "for sure" from about 78%.
 
-> **Status:** quizzes, the lobby and the live game work. The knowledge map and the public launch come next.
+> **Status:** everything works on your own computer, from writing a quiz to the knowledge map. The public launch comes next.
 
 ## Run it
 
@@ -45,6 +45,8 @@ browser ──HTTP──────▶ Next.js   apps/web   :3200
 - A game takes a copy of the quiz, so editing it changes nothing for those who play. Games live in Redis and disappear by themselves after six hours.
 - A player gets a secret key, kept by the phone. After sleep or a lost network the same player comes back instead of a new one. Who is online is never stored: open connections are the only truth.
 - The timer, the last answer and the host's click may all end a question at once. A Lua script in Redis checks and changes the turn in one step, so only the first one does.
+- After the game every answer lands in one of four squares: knowledge, luck, a gap, or false certainty. A player gets their own map and what to repeat; the host sees the group's, starting with the question that deceived the most people.
+- A finished game is saved to PostgreSQL as one report, apart from the quiz, so changing or deleting the quiz does not rewrite history.
 - Points are never stored, only counted from the answers (`scoring.ts`), so nothing can be added twice.
 - The right answer does not reach a phone before the question is over.
 - Every message carries the whole screen: whoever missed one is right again after the next.

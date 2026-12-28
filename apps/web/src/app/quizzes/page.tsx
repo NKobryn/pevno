@@ -1,29 +1,27 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { startGame } from '@/actions/games';
-import { createQuiz } from '@/actions/quizzes';
+import { createQuiz, deleteQuiz } from '@/actions/quizzes';
 import { Header } from '@/components/account/header';
-import { DeleteQuiz } from '@/components/quizzes/delete-quiz';
+import { DeleteButton } from '@/components/delete-button';
 import { SubmitButton } from '@/components/submit-button';
 import { HOME, loginHref } from '@/lib/account';
 import { api } from '@/lib/api';
+import { dateTime, day } from '@/lib/dates';
 import { getRunningGame } from '@/lib/game';
+import { playersCount } from '@/lib/plural';
 import { questionsCount, type QuizSummary, UNTITLED } from '@/lib/quiz';
+import { getResults } from '@/lib/results';
 import { requireUser } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Мої вікторини' };
 
-const day = new Intl.DateTimeFormat('uk', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'Europe/Kyiv',
-});
-
 export default async function QuizzesPage() {
   const { user, token } = await requireUser(HOME);
-  const [quizzes, running] = await Promise.all([
+  const [quizzes, running, results] = await Promise.all([
     api<QuizSummary[]>('/quizzes', { token }),
     getRunningGame(token),
+    getResults(token),
   ]);
 
   return (
@@ -119,11 +117,42 @@ export default async function QuizzesPage() {
                   <time dateTime={quiz.updatedAt} className="text-ink-soft">
                     {day.format(new Date(quiz.updatedAt))}
                   </time>
-                  <DeleteQuiz id={quiz.id} title={quiz.title || UNTITLED} />
+                  <DeleteButton
+                    label={`Видалити «${quiz.title || UNTITLED}»`}
+                    action={deleteQuiz.bind(null, quiz.id)}
+                  />
                 </div>
               </li>
             ))}
           </ul>
+        )}
+
+        {results.length > 0 && (
+          <section aria-labelledby="results" className="mt-16">
+            <h2 id="results" className="text-2xl font-bold sm:text-3xl">
+              Проведені ігри
+            </h2>
+            <ul className="mt-5 divide-y-2 divide-felt-line/40 border-y-2 border-felt-line/40">
+              {results.map(({ id, title, playerCount, finishedAt }) => (
+                <li key={id}>
+                  <Link
+                    href={`/results/${id}`}
+                    className="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4"
+                  >
+                    <span className="min-w-0 text-lg font-semibold wrap-anywhere underline-offset-4 group-hover:underline">
+                      {title || UNTITLED}
+                    </span>
+                    <span className="text-mist">
+                      {playersCount(playerCount)},{' '}
+                      <time dateTime={finishedAt}>
+                        {dateTime.format(new Date(finishedAt))}
+                      </time>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
     </>
