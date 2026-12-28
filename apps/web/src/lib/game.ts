@@ -29,8 +29,10 @@ export const getGame = (code: string) =>
 
 export const getHostedGame = (code: string, token: string) =>
   orNull(
-    api<{ title: string; hostKey: string; questionCount: number }>(
-      `/games/${encodeURIComponent(code)}/host`,
-      { token },
-    ),
+    api<{
+      title: string;
+      hostKey: string;
+      questionCount: number;
+      isDemo: boolean;
+    }>(`/games/${encodeURIComponent(code)}/host`, { token }),
   );

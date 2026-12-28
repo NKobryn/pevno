@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Chip } from '@/components/chip';
 import { Connection } from '@/components/connection';
+import { DemoButton } from '@/components/demo-button';
 import { Logo } from '@/components/logo';
 import { KnowledgeMap } from '@/components/results/knowledge-map';
 import { TryIt } from '@/components/try-it';
@@ -31,9 +32,7 @@ export default function HomePage() {
               виграш або втрата.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/quizzes" className="btn-main min-h-14 px-7 text-lg">
-                Створити вікторину
-              </Link>
+              <DemoButton />
               <Link href="/play" className="btn-line min-h-14 px-7 text-lg">
                 Увійти в гру
               </Link>
@@ -76,6 +75,12 @@ export default function HomePage() {
           <div className="mt-10">
             <KnowledgeMap />
           </div>
+          <Link
+            href="/quizzes"
+            className="mt-10 btn-main min-h-14 px-7 text-lg"
+          >
+            Створити свою вікторину
+          </Link>
         </section>
       </main>
 
