@@ -12,7 +12,13 @@ In most quiz games the fastest finger wins. Here speed gives nothing: after ever
 
 The numbers make honesty the best strategy: "I think so" pays off from a 50% chance of being right, "for sure" from about 78%.
 
-> **Status:** everything works on your own computer, from writing a quiz to the knowledge map. The public launch comes next.
+![A game with bots: the host's screen and a player's phone side by side](docs/images/demo.gif)
+
+**Try it alone:** "Спробувати з ботами" on the home page starts a game with six bots. No account needed.
+
+| After a question                                       | After the game                                             |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| ![Answers, stakes and leaders](docs/images/answer.png) | ![The podium and the knowledge map](docs/images/final.png) |
 
 ## Run it
 
@@ -55,9 +61,15 @@ browser ──HTTP──────▶ Next.js   apps/web   :3200
 - Whoever has just disappeared counts as present for five seconds, so a blink of the network costs nobody a question. After that the game stops waiting for them.
 - After a restart of the API the phones return by themselves, and the first one starts the timer again: its end is kept in Redis.
 - Each connection has a budget of events (a token bucket), and each host a number of new games per hour.
+- The demo is an ordinary game: bots answer through the same code as people, and the phone beside the host's screen is the real page for players.
+- Free hosting sleeps when nobody comes. The site says so, waits for the API to wake up and goes on by itself.
 - Pictures are shrunk in the browser and checked by their first bytes on the server.
 - Countdowns use the server's clock (`clock:read`): clocks on phones differ.
 - `/api/health` is 200 only when both PostgreSQL and Redis answer.
+
+## Launch
+
+Vercel, Render and Neon, all on free plans: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Checks
 
