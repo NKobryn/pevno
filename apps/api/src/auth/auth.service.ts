@@ -1,10 +1,22 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+} from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RedisService } from '../redis/redis.service.js';
 import type { ExternalUser } from './oauth.service.js';
 
 const SESSION_MS = 30 * 24 * 3_600_000;
+
+/**
+ * For the whole site: all requests come from the web server, so they cannot be
+ * told apart by address. A script must not fill the database with guests.
+ */
+const GUESTS_PER_HOUR = 300;
 
 const userSelect = {
   id: true,
@@ -37,10 +49,21 @@ const hashToken = (token: string) =>
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
 
   /** An account without sign-in: enough to try the editor at once. */
   async enterAsGuest(): Promise<SignedIn> {
+    const [guests] = await this.redis.client
+      .multi()
+      .incr('guests')
+      .expire('guests', 3_600, 'NX')
+      .execTyped();
+    if (guests > GUESTS_PER_HOUR) {
+      throw new HttpException('Too many guests', HttpStatus.TOO_MANY_REQUESTS);
+    }
     // Nobody can open a guest account whose session is over.
     await this.prisma.user.deleteMany({
       where: {

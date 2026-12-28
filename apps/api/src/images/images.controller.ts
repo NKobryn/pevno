@@ -17,7 +17,8 @@ import { CurrentUser, SessionGuard } from '../auth/session.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { imageType } from './image-type.js';
 
-const MAX_IMAGES = 200;
+/** Pictures live in the database, so guests get less room. */
+const MAX_IMAGES = { guest: 30, account: 200 };
 
 @Controller('images')
 export class ImagesController {
@@ -27,13 +28,16 @@ export class ImagesController {
   @Post()
   @UseGuards(SessionGuard)
   async upload(
-    @CurrentUser() { id: ownerId }: UserView,
+    @CurrentUser() { id: ownerId, isGuest }: UserView,
     @Body() body: unknown,
   ) {
     // The declared type can lie, the first bytes cannot.
     const type = body instanceof Uint8Array ? imageType(body) : null;
     if (!type) throw new BadRequestException('Send a JPEG, PNG or WebP');
-    if ((await this.prisma.image.count({ where: { ownerId } })) >= MAX_IMAGES)
+    if (
+      (await this.prisma.image.count({ where: { ownerId } })) >=
+      MAX_IMAGES[isGuest ? 'guest' : 'account']
+    )
       throw new ConflictException('Too many images');
     return this.prisma.image.create({
       data: { ownerId, type, data: new Uint8Array(body as Uint8Array) },
