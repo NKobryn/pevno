@@ -20,6 +20,7 @@ const answers: Record<string, Answer> = {
 const snapshot: Snapshot = {
   ownerId: 'host',
   title: 'Quiz',
+  isDemo: false,
   turn: { phase: 'finished', index: 1, endsAt: 0 },
   questions: [question('one'), question('two')],
   players: ['ann', 'bob', 'eve'].map((id) => ({ id, name: id })),

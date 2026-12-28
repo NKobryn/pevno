@@ -224,27 +224,29 @@ describe('Reliability (e2e)', { timeout: 20_000 }, () => {
     await expect(join(code, 'Late')).rejects.toThrow('no-game');
   });
 
-  it('plays a demo with bots, who do not keep a person waiting', async () => {
+  it('plays a demo with bots, led by the only player', async () => {
     const user = await signIn();
-    const { body: game } = await user.demo().expect(201);
-    const code: string = game.code;
-    const { body } = await user.get(`/games/${code}/host`);
+    const { body: demo } = await user.demo().expect(201);
+    const code: string = demo.code;
+    const { body } = await user.get(`/games/${code}`);
     expect(body).toMatchObject({ isDemo: true });
-    const socket = connect();
-    const key: string = body.hostKey;
-    const opened = await socket.emitWithAck('host:open', { code, key });
-    if (!opened.ok) throw new Error(opened.error);
-    expect(opened.players).toHaveLength(6);
-    expect(opened.players.every(({ isOnline }) => isOnline)).toBe(true);
 
-    const ann = await join(code, 'Ann');
-    const revealed = reveal(ann.socket);
+    const { socket } = await join(code, 'Ann');
+    const revealed = reveal(socket);
     const started = Date.now();
-    await socket.emitWithAck('host:next', { phase: 'lobby', index: 0 });
+    await socket.emitWithAck('player:next', { phase: 'lobby', index: 0 });
     const answer = { index: 0, option: 1, stake: 'sure' } as const;
-    await ann.socket.emitWithAck('player:answer', answer);
+    await socket.emitWithAck('player:answer', answer);
     await revealed;
     expect(Date.now() - started).toBeLessThan(10_000); // the timer is 20 s
+  });
+
+  it('does not let players lead an ordinary game', async () => {
+    const { code } = await host();
+    const { socket, key } = await join(code, 'Ann');
+    await socket.emitWithAck('player:next', { phase: 'lobby', index: 0 });
+    const back = await socket.emitWithAck('player:resume', { code, key });
+    expect(back).toMatchObject({ state: { phase: 'lobby' } });
   });
 
   it('cuts off a flood of events and of games', async () => {

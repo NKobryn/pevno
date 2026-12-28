@@ -101,7 +101,7 @@ export class GamesService {
   /** The sample quiz with bots, to try the game without other people. */
   async createDemo(ownerId: string): Promise<{ code: string }> {
     const { title, questions } = SAMPLE;
-    const game = await this.start(ownerId, title, questions, { isDemo: 1 });
+    const game = await this.start(ownerId, title, questions, true);
     for (const name of BOT_NAMES) await this.join(game.code, name, true);
     return game;
   }
@@ -110,7 +110,7 @@ export class GamesService {
     ownerId: string,
     title: string,
     questions: Question[],
-    extra: Record<string, number> = {},
+    isDemo = false,
   ): Promise<{ code: string }> {
     await this.countStart(ownerId);
 
@@ -124,31 +124,35 @@ export class GamesService {
         .expire(key, LIFETIME_S, 'NX')
         .execTyped();
       if (!isFree) continue;
-      await this.redis.client
+      const saving = this.redis.client
         .multi()
         // The code may have been used: its old players must not come back.
         .del([playersKey(code), namesKey(code), answersKey(code)])
         .hSet(key, {
-          ...extra,
+          ...(isDemo && { isDemo: 1 }),
           title,
           hostKey: newSecret(),
           questions: JSON.stringify(questions),
           phase: 'lobby',
           index: 0,
           endsAt: 0,
-        })
-        .set(lastGameKey(ownerId), code, { EX: LIFETIME_S })
-        .exec();
+        });
+      // A demo has no host's screen to come back to.
+      if (!isDemo) saving.set(lastGameKey(ownerId), code, { EX: LIFETIME_S });
+      await saving.exec();
       return { code };
     }
     throw new ConflictException('No free code, try again');
   }
 
   /** What anyone who knows the code may see. */
-  async getPublic(code: string): Promise<{ title: string }> {
-    const title = await this.redis.client.hGet(gameKey(code), 'title');
+  async getPublic(code: string): Promise<{ title: string; isDemo: boolean }> {
+    const [title, isDemo] = await this.redis.client.hmGet(gameKey(code), [
+      'title',
+      'isDemo',
+    ]);
     if (title === null) throw new NotFoundException();
-    return { title };
+    return { title, isDemo: isDemo !== null };
   }
 
   /** The game this host has started and not finished, if there is one. */
@@ -171,7 +175,6 @@ export class GamesService {
     return {
       title: game.title,
       hostKey: game.hostKey,
-      isDemo: 'isDemo' in game,
       questionCount: (JSON.parse(game.questions) as unknown[]).length,
     };
   }

@@ -68,6 +68,18 @@ export class PlayGateway implements OnModuleDestroy {
     return true;
   }
 
+  @Subscribe('player:next')
+  async nextAlone(
+    @ConnectedSocket() socket: GameSocket,
+    @MessageBody() body: unknown,
+  ) {
+    const { seat } = socket.data;
+    const { data } = turnBody.safeParse(body);
+    const snapshot = seat?.playerId && (await this.play.getSnapshot(seat.code));
+    if (data && snapshot && snapshot.isDemo) await this.move(seat.code, data);
+    return true;
+  }
+
   @Subscribe('player:answer')
   async answer(
     @ConnectedSocket() socket: GameSocket,
@@ -126,7 +138,7 @@ export class PlayGateway implements OnModuleDestroy {
   /** Only the one who moved the game gets here, so it is saved once. */
   private async save(code: string) {
     const snapshot = await this.play.getSnapshot(code);
-    if (!snapshot || snapshot.players.length === 0) return;
+    if (!snapshot || snapshot.isDemo || snapshot.players.length === 0) return;
     const { ownerId, title } = snapshot;
     await this.results
       .save(ownerId, title, reportOf(snapshot))

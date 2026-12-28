@@ -50,6 +50,7 @@ export class PlayService {
     return {
       ownerId: game.ownerId,
       title: game.title,
+      isDemo: 'isDemo' in game,
       turn: {
         phase: game.phase as Phase,
         index: Number(game.index),

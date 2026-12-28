@@ -51,4 +51,4 @@ export function botAnswer(
 export const botDelay = (
   { seconds }: Question,
   random: () => number = Math.random,
-) => Math.min(1_500 + random() * 6_000, seconds * 700);
+) => Math.min(1_000 + random() * 3_500, seconds * 700);
