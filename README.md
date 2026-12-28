@@ -14,7 +14,7 @@ The numbers make honesty the best strategy: "I think so" pays off from a 50% cha
 
 ![A game with bots: the host's screen and a player's phone side by side](docs/images/demo.gif)
 
-**Try it alone:** "Спробувати з ботами" on the home page starts a game with six bots. No account needed.
+**Play it: <https://pevno.vercel.app>.** "Спробувати з ботами" starts a game with six bots, no account needed. The first visit after a break may take up to a minute while the free server wakes up.
 
 | After a question                                       | After the game                                             |
 | ------------------------------------------------------ | ---------------------------------------------------------- |
