@@ -13,6 +13,14 @@ test('the game survives a lost network and a closed host tab', async ({
 
   const context = await browser.newContext();
   const phone = await context.newPage();
+  // "Offline" in the browser does not break connections to localhost.
+  let hasNetwork = true;
+  let cut = () => Promise.resolve();
+  await phone.routeWebSocket(/socket\.io/, (connection) => {
+    if (!hasNetwork) return void connection.close();
+    connection.connectToServer();
+    cut = () => connection.close();
+  });
   await phone.goto(`/play/${code}`);
   await phone.getByLabel('Як тебе звати?').fill('Оля');
   await phone.getByRole('button', { name: 'Увійти в гру' }).click();
@@ -29,10 +37,12 @@ test('the game survives a lost network and a closed host tab', async ({
 
   // An answer does not get through without the network, but is not lost.
   await phone.getByRole('button', { name: 'Венера' }).click();
-  await context.setOffline(true);
+  hasNetwork = false;
+  await cut();
+  await expect(phone.getByText('Зв’язок зник')).toBeVisible();
   await phone.getByRole('button', { name: 'Точно знаю' }).click();
-  await context.setOffline(false);
+  hasNetwork = true;
   await expect(phone.getByRole('heading', { name: '+100' })).toBeVisible({
-    timeout: 15_000,
+    timeout: 12_000, // the timer would take 20 seconds
   });
 });

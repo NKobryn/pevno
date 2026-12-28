@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { syncClock } from './clock';
-import { socket } from './socket';
+import { setSeated, socket } from './socket';
 
 /**
  * Keeps the live connection while the screen is open. After every new
@@ -14,9 +14,11 @@ export function useLive(introduce: () => Promise<void>): boolean {
     try {
       await syncClock();
       await introduce();
+      setSeated(true);
       setIsOnline(true);
     } catch {
       // The server is there but did not answer: connect anew.
+      setSeated(false);
       setIsOnline(false);
       socket.disconnect().connect();
     }
@@ -24,7 +26,10 @@ export function useLive(introduce: () => Promise<void>): boolean {
 
   useEffect(() => {
     const connected = () => void greet();
-    const lost = () => setIsOnline(false);
+    const lost = () => {
+      setSeated(false);
+      setIsOnline(false);
+    };
     socket.on('connect', connected);
     socket.on('disconnect', lost);
     // A phone that wakes up does not know yet that its connection is dead.
@@ -41,6 +46,7 @@ export function useLive(introduce: () => Promise<void>): boolean {
       window.removeEventListener('online', wake);
       socket.off('connect', connected);
       socket.off('disconnect', lost);
+      setSeated(false);
       socket.disconnect();
     };
   }, []);

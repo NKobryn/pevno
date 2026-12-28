@@ -4,7 +4,7 @@ import type { HostState, LobbyPlayer } from '@pevno/contract';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { HOME } from '@/lib/account';
-import { ask, socket } from '@/lib/socket';
+import { ask, askSeated, socket } from '@/lib/socket';
 import { useLive } from '@/lib/use-live';
 import { Logo } from '../logo';
 import { GroupReport } from '../results/group-report';
@@ -52,7 +52,9 @@ export function HostGame({
     if (!state) return;
     const index = 'index' in state ? state.index : 0;
     // If the answer gets lost, the button is still there to press again.
-    ask('host:next', { phase: state.phase, index }).catch(() => undefined);
+    askSeated('host:next', { phase: state.phase, index }).catch(
+      () => undefined,
+    );
   };
 
   const finish = async () => {
@@ -62,7 +64,7 @@ export function HostGame({
       return;
     }
     // An abandoned game disappears by itself.
-    await ask('host:close').catch(() => undefined);
+    await askSeated('host:close').catch(() => undefined);
     router.push(HOME);
   };
 

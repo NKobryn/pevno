@@ -3,7 +3,7 @@
 import type { Answer, MyScore, PlayerState } from '@pevno/contract';
 import { useState, useTransition } from 'react';
 import { pointsWord } from '@/lib/plural';
-import { ask } from '@/lib/socket';
+import { askSeated } from '@/lib/socket';
 import {
   outcomeOf,
   OUTCOMES,
@@ -40,7 +40,11 @@ export function PlayerQuestion({
       if (option === undefined) return;
       setError('');
       try {
-        const result = await ask('player:answer', { index, option, stake });
+        const result = await askSeated('player:answer', {
+          index,
+          option,
+          stake,
+        });
         if (result.ok) onAnswered(index, result.mine);
         else setError('Час уже вийшов.');
       } catch {
