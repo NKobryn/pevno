@@ -125,6 +125,14 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
     if (!data) return { ok: false, error: 'no-game' };
     const result = await this.games.resume(data.code, data.key);
     if (!result.ok) return result;
+    const room = playerRoom(data.code, result.player.id);
+    if (!this.presence.isHere(this.server, room)) {
+      // Perhaps everyone who is here now has already answered. But after a
+      // restart of the server all come back at once, so the rest get time.
+      this.presence.afterGrace(() => {
+        this.play.checkWaiting(data.code).catch(this.warn);
+      });
+    }
     await this.seatPlayer(socket, data.code, result.player);
     const { id, name } = result.player;
     const state = await this.play.playerState(data.code, id);
@@ -156,14 +164,15 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
       );
       return;
     }
-    // Nobody asked for this, so there is nobody to answer if Redis is away.
-    const warn = (error: unknown) =>
-      this.logger.warn(`Could not tell who has left: ${String(error)}`);
     this.presence.watch(this.server, playerRoom(code, playerId), () => {
-      this.play.checkWaiting(code).catch(warn);
+      this.play.checkWaiting(code).catch(this.warn);
     });
-    await this.tellHost(code).catch(warn);
+    await this.tellHost(code).catch(this.warn);
   }
+
+  /** Nobody asked for this, so there is nobody to answer if Redis is away. */
+  private readonly warn = (error: unknown) =>
+    this.logger.warn(`Could not tell who is here: ${String(error)}`);
 
   private isHostHere(code: string) {
     return this.presence.isHere(this.server, hostRoom(code));
@@ -176,16 +185,19 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
 
   /** One tab is in one game at a time. */
   private async sit(socket: GameSocket, seat: Seat) {
-    for (const room of socket.rooms) {
-      if (room !== socket.id) await socket.leave(room);
-    }
-    socket.data.seat = seat;
-    await socket.join([
+    const rooms = [
       gameRoom(seat.code),
       seat.playerId === null
         ? hostRoom(seat.code)
         : playerRoom(seat.code, seat.playerId),
-    ]);
+    ];
+    // Joining comes first: a phone that only introduces itself again must not
+    // be missing for a moment, or its answer would not end the question.
+    socket.data.seat = seat;
+    await socket.join(rooms);
+    for (const room of socket.rooms) {
+      if (room !== socket.id && !rooms.includes(room)) await socket.leave(room);
+    }
   }
 
   private async standUp(group: ReturnType<GameServer['in']>) {

@@ -148,6 +148,44 @@ describe('Reliability (e2e)', { timeout: 20_000 }, () => {
     await revealed;
   });
 
+  it('notices an answer sent while the phone introduces itself again', async () => {
+    const games = await Promise.all(Array.from({ length: 12 }, () => host(60)));
+    const play = async ({ code, socket }: (typeof games)[number]) => {
+      const { socket: phone, key } = await join(code, 'Ann');
+      const revealed = reveal(phone);
+      await socket.emitWithAck('host:next', { phase: 'lobby', index: 0 });
+      phone.emit(
+        'player:answer',
+        { index: 0, option: 1, stake: 'sure' },
+        () => undefined,
+      );
+      for (let i = 0; i < 20; i++) {
+        phone.emit('player:resume', { code, key }, () => undefined);
+        await new Promise(setImmediate);
+      }
+      await revealed; // the timer would take a minute
+    };
+    await Promise.all(games.map(play));
+  });
+
+  it('ends the question when the last one returns with an answer', async () => {
+    const { code, socket } = await host(60);
+    const ann = await join(code, 'Ann');
+    const bob = await join(code, 'Bob');
+    await socket.emitWithAck('host:next', { phase: 'lobby', index: 0 });
+    const answer = { index: 0, option: 1, stake: 'sure' } as const;
+    await ann.socket.emitWithAck('player:answer', answer);
+    ann.socket.disconnect();
+    bob.socket.disconnect();
+    // Both are gone for good, and only Ann has answered.
+    await new Promise((resolve) => setTimeout(resolve, AWAY_MS + 500));
+    const { key } = ann;
+    const phone = connect();
+    const revealed = reveal(phone);
+    await phone.emitWithAck('player:resume', { code, key });
+    await revealed; // the timer would take a minute
+  });
+
   it('goes on after the server restarts in the middle of a question', async () => {
     const { code, socket } = await host();
     const ann = await join(code, 'Ann');

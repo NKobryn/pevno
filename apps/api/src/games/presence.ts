@@ -11,9 +11,11 @@ export const AWAY_MS = 5_000;
 @Injectable()
 export class Presence implements OnModuleDestroy {
   private readonly leaving = new Map<string, NodeJS.Timeout>();
+  private readonly checks = new Set<NodeJS.Timeout>();
 
   onModuleDestroy() {
     this.leaving.forEach((timer) => clearTimeout(timer));
+    this.checks.forEach((timer) => clearTimeout(timer));
   }
 
   isConnected(server: GameServer, room: string): boolean {
@@ -33,5 +35,14 @@ export class Presence implements OnModuleDestroy {
       if (!this.isConnected(server, room)) onGone();
     }, AWAY_MS);
     this.leaving.set(room, timer);
+  }
+
+  /** Calls back when everyone else has had time to return too. */
+  afterGrace(check: () => void): void {
+    const timer = setTimeout(() => {
+      this.checks.delete(timer);
+      check();
+    }, AWAY_MS);
+    this.checks.add(timer);
   }
 }
