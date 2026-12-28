@@ -45,10 +45,12 @@ export function PlayerFinal({
   score,
   name,
   review,
+  isDemo,
 }: {
   score: MyScore;
   name: string;
   review: ReviewedQuestion[];
+  isDemo: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -57,7 +59,7 @@ export function PlayerFinal({
   const repeat = toRepeat(review);
   const isWinner = score.place === 1;
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-md lg:max-w-2xl">
       {isWinner && <FallingChips after={0.3} />}
       <section className="animate-deal text-center">
         <h1
@@ -100,9 +102,21 @@ export function PlayerFinal({
         )}
       </section>
 
-      <Link href="/play" className="mt-12 btn-line w-full">
-        Увійти в іншу гру
-      </Link>
+      {isDemo ? (
+        <div className="mt-12">
+          <p className="text-lg text-mist">
+            Зі своєю групою питання показуєш на великому екрані, а всі
+            відповідають зі своїх телефонів.
+          </p>
+          <Link href="/quizzes" className="mt-5 btn-main w-full">
+            Створити свою вікторину
+          </Link>
+        </div>
+      ) : (
+        <Link href="/play" className="mt-12 btn-line w-full">
+          Увійти в іншу гру
+        </Link>
+      )}
     </div>
   );
 }

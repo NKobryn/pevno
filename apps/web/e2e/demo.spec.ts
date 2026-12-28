@@ -1,27 +1,29 @@
 import { expect, test } from '@playwright/test';
 
-test('anyone can play with bots, host and phone on one screen', async ({
+test('anyone can play against bots, alone and on one screen', async ({
   page,
 }) => {
+  test.slow(); // four questions, and the bots take their time
   await page.goto('/');
   await page.getByRole('button', { name: 'Спробувати з ботами' }).click();
-  await expect(page).toHaveURL(/\/host\/\d{6}$/);
-  const phone = page.frameLocator('iframe[title="Телефон гравця"]');
-  await phone.getByLabel('Як тебе звати?').fill('Рекрутер');
-  await phone.getByRole('button', { name: 'Увійти в гру' }).click();
-  const players = page.getByRole('region', { name: /Гравці/ });
-  await expect(players.getByRole('listitem')).toHaveCount(7);
-
+  await page.getByLabel('Як тебе звати?').fill('Рекрутер');
   await page.getByRole('button', { name: 'Почати гру' }).click();
-  await phone.getByRole('button', { name: 'Венера' }).click();
-  await phone.getByRole('button', { name: 'Точно знаю' }).click();
-  // The bots answer by themselves, sooner than the timer runs out.
-  await expect(phone.getByRole('heading', { name: '+100' })).toBeVisible({
-    timeout: 12_000,
-  });
+
+  for (const [option, next] of [
+    ['Венера', 'Наступне питання'],
+    ['Анкара', 'Наступне питання'],
+    ['Три', 'Наступне питання'],
+    ['"object"', 'Показати підсумки'],
+  ]) {
+    await page.getByRole('button', { name: option, exact: true }).click();
+    await page.getByRole('button', { name: 'Точно знаю' }).click();
+    // The bots answer by themselves, sooner than the timer runs out.
+    await page.getByRole('button', { name: next }).click({ timeout: 12_000 });
+  }
   await expect(
-    page.getByRole('button', { name: 'Наступне питання' }),
+    page.getByRole('heading', { name: 'Твоя карта знань' }),
   ).toBeVisible();
+  await expect(page.getByText('+400 балів')).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

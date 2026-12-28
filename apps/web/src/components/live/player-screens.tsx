@@ -54,7 +54,7 @@ export function PlayerQuestion({
 
   const chosen = mine?.option ?? option;
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-md lg:max-w-2xl">
       <Countdown endsAt={endsAt} seconds={question.seconds} />
       <section className="mt-5 card p-5 sm:p-7">
         <p className="text-ink-soft">
@@ -125,11 +125,18 @@ export function PlayerQuestion({
 
 const placeOf = ({ place, players }: MyScore) => `${place} місце з ${players}`;
 
-export function PlayerReveal({ state }: { state: StateOf<'reveal'> }) {
+export function PlayerReveal({
+  state,
+  onNext,
+}: {
+  state: StateOf<'reveal'>;
+  /** Only in a game with bots: otherwise the host decides. */
+  onNext?: () => void;
+}) {
   const { question, right, explanation, mine, isRight, gained, score } = state;
   const outcome = mine && OUTCOMES[outcomeOf(mine.stake, isRight)];
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-md lg:max-w-2xl">
       <section className="animate-deal card p-6 sm:p-8">
         <h1
           ref={focus}
@@ -162,6 +169,17 @@ export function PlayerReveal({ state }: { state: StateOf<'reveal'> }) {
         </span>{' '}
         {pointsWord(score.points)}, {placeOf(score)}
       </p>
+      {onNext && (
+        <button
+          type="button"
+          onClick={onNext}
+          className="mx-auto mt-6 btn-main flex min-h-14 px-8 text-lg"
+        >
+          {state.index + 1 < state.total
+            ? 'Наступне питання'
+            : 'Показати підсумки'}
+        </button>
+      )}
     </div>
   );
 }

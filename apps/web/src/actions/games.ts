@@ -28,5 +28,5 @@ export async function startDemo() {
     method: 'POST',
     token,
   });
-  redirect(`/host/${code}`);
+  redirect(`/play/${code}`);
 }
