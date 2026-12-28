@@ -6,7 +6,7 @@ import { ask, socket } from '@/lib/socket';
 const STATES = {
   connecting: { text: 'З’єднуюся з ігровим сервером…', dot: 'bg-think' },
   online: { text: 'Ігровий сервер на зв’язку', dot: 'bg-guess' },
-  offline: { text: 'Ігровий сервер не відповідає', dot: 'bg-sure' },
+  offline: { text: 'Ігровий сервер ще прокидається…', dot: 'bg-sure' },
 };
 
 /** Shows whether live games can work right now. */
