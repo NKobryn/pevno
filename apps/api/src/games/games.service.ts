@@ -7,9 +7,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { JoinFailure, Result } from '@pevno/contract';
-import { LIMITS, problemsOf } from '@pevno/contract/quiz';
+import { LIMITS, problemsOf, type Question } from '@pevno/contract/quiz';
 import { QuizzesService } from '../quizzes/quizzes.service.js';
+import { SAMPLE } from '../quizzes/sample.js';
 import { RedisService } from '../redis/redis.service.js';
+import { BOT_NAMES } from './bots.js';
 
 /** Nobody has to clean up: an abandoned game disappears by itself. */
 export const LIFETIME_S = 6 * 3_600;
@@ -37,11 +39,13 @@ return ''`;
 interface StoredPlayer {
   name: string;
   secret: string;
+  isBot?: boolean;
 }
 
 export interface Player {
   id: string;
   name: string;
+  isBot?: boolean;
 }
 
 /** The last game of this host, to find the way back after a closed tab. */
@@ -91,6 +95,23 @@ export class GamesService {
     if (questions.length === 0) {
       throw new ConflictException('No question is ready to be played');
     }
+    return this.start(ownerId, quiz.title, questions);
+  }
+
+  /** The sample quiz with bots, to try the game without other people. */
+  async createDemo(ownerId: string): Promise<{ code: string }> {
+    const { title, questions } = SAMPLE;
+    const game = await this.start(ownerId, title, questions, { isDemo: 1 });
+    for (const name of BOT_NAMES) await this.join(game.code, name, true);
+    return game;
+  }
+
+  private async start(
+    ownerId: string,
+    title: string,
+    questions: Question[],
+    extra: Record<string, number> = {},
+  ): Promise<{ code: string }> {
     await this.countStart(ownerId);
 
     for (let attempt = 0; attempt < 10; attempt++) {
@@ -108,7 +129,8 @@ export class GamesService {
         // The code may have been used: its old players must not come back.
         .del([playersKey(code), namesKey(code), answersKey(code)])
         .hSet(key, {
-          title: quiz.title,
+          ...extra,
+          title,
           hostKey: newSecret(),
           questions: JSON.stringify(questions),
           phase: 'lobby',
@@ -149,6 +171,7 @@ export class GamesService {
     return {
       title: game.title,
       hostKey: game.hostKey,
+      isDemo: 'isDemo' in game,
       questionCount: (JSON.parse(game.questions) as unknown[]).length,
     };
   }
@@ -166,6 +189,7 @@ export class GamesService {
   async join(
     code: string,
     rawName: string,
+    isBot?: boolean,
   ): Promise<Result<{ player: Player; key: string }, JoinFailure>> {
     const name = cleanName(rawName);
     if (!name) return { ok: false, error: 'bad-name' };
@@ -177,7 +201,7 @@ export class GamesService {
       arguments: [
         name.toLowerCase(),
         id,
-        JSON.stringify({ name, secret } satisfies StoredPlayer),
+        JSON.stringify({ name, secret, isBot } satisfies StoredPlayer),
         String(LIMITS.players),
         String(LIFETIME_S),
       ],
@@ -203,10 +227,10 @@ export class GamesService {
 
   async listPlayers(code: string): Promise<Player[]> {
     const players = await this.redis.client.hGetAll(playersKey(code));
-    return Object.entries(players).map(([id, json]) => ({
-      id,
-      name: (JSON.parse(json) as StoredPlayer).name,
-    }));
+    return Object.entries(players).map(([id, json]) => {
+      const { name, isBot } = JSON.parse(json) as StoredPlayer;
+      return { id, name, isBot };
+    });
   }
 
   async removePlayer(code: string, id: string): Promise<void> {

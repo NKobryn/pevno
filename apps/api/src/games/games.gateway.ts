@@ -205,12 +205,11 @@ export class GamesGateway implements OnGatewayDisconnect<GameSocket> {
   }
 
   private async lobby(code: string): Promise<LobbyPlayer[]> {
-    return (await this.games.listPlayers(code)).map((player) => ({
+    return (await this.games.listPlayers(code)).map(({ isBot, ...player }) => ({
       ...player,
-      isOnline: this.presence.isConnected(
-        this.server,
-        playerRoom(code, player.id),
-      ),
+      isOnline:
+        isBot ||
+        this.presence.isConnected(this.server, playerRoom(code, player.id)),
     }));
   }
 }
