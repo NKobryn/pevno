@@ -1,0 +1,39 @@
+# Render Blueprint for the API and Redis (https://render.com/docs/blueprint-spec).
+# The site goes to Vercel and the database to Neon: see docs/DEPLOYMENT.md.
+services:
+  - type: keyvalue
+    name: pevno-redis
+    plan: free
+    region: frankfurt
+    # Games clean up after themselves; none may be thrown out half way.
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # only services inside Render
+
+  - type: web
+    name: pevno-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Migrations go here, not into the start command: a free service starts
+    # again after every sleep, and that must be quick.
+    buildCommand: >-
+      npm ci --include=dev && npm run build --workspace=api &&
+      npm run db:deploy --workspace=api
+    startCommand: npm run start:prod --workspace=api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: pevno-redis
+          property: connectionString
+      # The direct Neon connection string, asked for at creation.
+      - key: DATABASE_URL
+        sync: false
+      # The address of the site, without a slash at the end.
+      - key: CORS_ORIGIN
+        sync: false
